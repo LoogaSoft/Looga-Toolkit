@@ -113,6 +113,24 @@ namespace LoogaSoft.Inspector.Editor
             return Mathf.Ceil(value * pixelsPerPoint) / pixelsPerPoint;
         }
 
+        public static float PixelFloor(float value)
+        {
+            float pixelsPerPoint = EditorGUIUtility.pixelsPerPoint;
+            return Mathf.Floor(value * pixelsPerPoint) / pixelsPerPoint;
+        }
+
+        /// <summary>
+        /// Returns the Y of a control in the vertical center of a row, on a whole device pixel.
+        /// The distance from the snapped row top is the same for all rows at one display scale.
+        /// </summary>
+        /// <param name="rowY">Top of the row, in points. The value does not need to be snapped.</param>
+        /// <param name="rowHeight">Height of the row, in points.</param>
+        /// <param name="height">Height of the control, in points. Use a value from <see cref="PixelFloor"/>.</param>
+        public static float CenterInRow(float rowY, float rowHeight, float height)
+        {
+            return PixelSnapValue(rowY) + PixelFloor((rowHeight - height) * 0.5f);
+        }
+
         public static float Pixels(float pixelCount)
         {
             return pixelCount / EditorGUIUtility.pixelsPerPoint;

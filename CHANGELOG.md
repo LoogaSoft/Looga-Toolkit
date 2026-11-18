@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- Added the Texture Packer window (`LoogaSoft > Toolkit > Texture Packer`). The Pack tab packs a channel of any
+  texture (R, G, B, A, or gray), or a constant, into each RGBA channel, with invert. The Unpack tab can repack the
+  source into a new channel order and write any channels to separate textures (custom file prefix, Unused Channels
+  Only). Every channel has a grayscale preview, 90-degree rotations, and horizontal and vertical flips. Layouts are not fixed: project presets (`ProjectSettings/LoogaTexturePackerPresets.asset`) store
+  channel setups. Output resolution, folder (default: the source folder), PNG or TGA, compression, sRGB, and mip maps
+  are configurable. `LoogaSoft.Tools.Editor` now references `LoogaSoft.Inspector.Editor` and `LoogaSoft.Inspector.Runtime`.
+- Added the Scene view overlay "Saved Views" (`LoogaSavedViews`): + saves the current Scene view camera as the next
+  number, a number button moves the Scene view back to that view, and Clear removes all views. Each scene has its own
+  views (found by the scene asset GUID); the overlay shows the views of the active scene. The views are kept in
+  `UserSettings/LoogaSavedViews.asset` (per user), so a request can refer to "view 1" and "view 2" and tools can
+  render the same cameras.
+- Added the Game toggle to the "Saved Views" overlay (`LoogaGameViewFollow`): the main camera follows the Scene view, so
+  the Game view shows the same view and the saved views. The pose is set without undo and does not mark the scene as
+  changed; the original pose comes back when the toggle is off, before a scene save, before play mode, and before a
+  script reload.
+- Window tab menu: the project category replaces the hard-coded "Kubera" category. Windows from Assembly-CSharp and from
+  assembly definitions with sources in the Assets folder sort under the product name (Player Settings, "Project"
+  without one), after LoogaSoft. Their names drop the first word of the product name, as they dropped "Kubera ".
+- Added `LoogaActivity` (editor): packages register cheap status sources for the editor work that runs now. Each source
+  with entries shows as an indefinite task in the editor progress bar (bottom right; Background Tasks lists them). The
+  Scene view overlay "Looga Activity" is removed.
+- Removed per-frame editor garbage: Project window folder rows cache their path (cleared on a project change), the
+  hierarchy row state caches the focused window type check, hierarchy guide sets compare and copy without boxing,
+  delay callbacks are cached, and dock tab buttons read the tab layout fields through compiled getters.
 - Preserved Project history label padding and ellipsized long folder names without clipping partial glyphs.
 - Added a searchable creator-grouped dock-tab menu for Unity, package, and project editor windows.
 - Added a fill-layout mode that sizes Looga sidebars from the remaining host layout space.

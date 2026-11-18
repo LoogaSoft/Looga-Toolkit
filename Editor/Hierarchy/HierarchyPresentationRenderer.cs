@@ -6,6 +6,8 @@ namespace LoogaSoft.Hierarchy.Editor
 {
     internal static class HierarchyPresentationRenderer
     {
+        private static System.Type _focusedWindowType;
+        private static bool _focusedWindowIsHierarchy;
         private const float IndentWidth = 14f;
         private const float HeaderOpacity = 0.46f;
         private const float DescendantOpacity = 0.18f;
@@ -212,9 +214,21 @@ namespace LoogaSoft.Hierarchy.Editor
         {
             bool selected = Selection.Contains(gameObject);
             bool focused = EditorWindow.focusedWindow != null &&
-                EditorWindow.focusedWindow.GetType().Name == "SceneHierarchyWindow";
+                IsHierarchyWindowType(EditorWindow.focusedWindow.GetType());
             bool hovered = rowRect.Contains(Event.current.mousePosition);
             return new RowState(selected, focused, hovered);
+        }
+
+        // Type.Name allocates a string, so the result is kept for the last focused window type.
+        private static bool IsHierarchyWindowType(System.Type type)
+        {
+            if (type != _focusedWindowType)
+            {
+                _focusedWindowType = type;
+                _focusedWindowIsHierarchy = type.Name == "SceneHierarchyWindow";
+            }
+
+            return _focusedWindowIsHierarchy;
         }
 
         private static void ClearNativeName(

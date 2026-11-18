@@ -23,6 +23,9 @@ namespace LoogaSoft.Hierarchy.Editor
         private static readonly HashSet<int> PendingVisibleParentIds = new();
         private static readonly HashSet<int> ExpandedParentIds = new();
         private static readonly HashSet<int> PendingExpandedParentIds = new();
+        // Cached callbacks. A method group allocates a new delegate on each repaint.
+        private static readonly EditorApplication.CallbackFunction CommitVisibleParentsCallback = CommitVisibleParents;
+        private static readonly EditorApplication.CallbackFunction CommitHoveredBranchCallback = CommitHoveredBranch;
 
         private static readonly PropertyInfo LastInteractedHierarchyProperty;
         private static readonly PropertyInfo SceneHierarchyProperty;
@@ -250,7 +253,7 @@ namespace LoogaSoft.Hierarchy.Editor
             }
 
             _visibleParentsCommitScheduled = true;
-            EditorApplication.delayCall += CommitVisibleParents;
+            EditorApplication.delayCall += CommitVisibleParentsCallback;
         }
 
         private static void PollExpandedParents()
@@ -284,18 +287,45 @@ namespace LoogaSoft.Hierarchy.Editor
             }
 
             bool changed = !_expandedStateInitialized ||
-                           !ExpandedParentIds.SetEquals(PendingExpandedParentIds);
+                           !SameIds(ExpandedParentIds, PendingExpandedParentIds);
             if (!changed)
             {
                 return;
             }
 
             _expandedStateInitialized = true;
-            ExpandedParentIds.Clear();
-            ExpandedParentIds.UnionWith(PendingExpandedParentIds);
+            CopyIds(PendingExpandedParentIds, ExpandedParentIds);
             VisibleParentIds.IntersectWith(ExpandedParentIds);
             PendingVisibleParentIds.IntersectWith(ExpandedParentIds);
             EditorApplication.RepaintHierarchyWindow();
+        }
+
+        // HashSet.SetEquals and UnionWith take IEnumerable and box the enumerator. These loops make no garbage.
+        private static bool SameIds(HashSet<int> current, HashSet<int> pending)
+        {
+            if (current.Count != pending.Count)
+            {
+                return false;
+            }
+
+            foreach (int id in pending)
+            {
+                if (!current.Contains(id))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static void CopyIds(HashSet<int> source, HashSet<int> target)
+        {
+            target.Clear();
+            foreach (int id in source)
+            {
+                target.Add(id);
+            }
         }
 
         internal static bool IsExpanded(GameObject gameObject)
@@ -332,15 +362,13 @@ namespace LoogaSoft.Hierarchy.Editor
         private static void CommitVisibleParents()
         {
             _visibleParentsCommitScheduled = false;
-            bool changed = !VisibleRowIds.SetEquals(PendingVisibleRowIds) ||
-                           !VisibleParentIds.SetEquals(PendingVisibleParentIds);
+            bool changed = !SameIds(VisibleRowIds, PendingVisibleRowIds) ||
+                           !SameIds(VisibleParentIds, PendingVisibleParentIds);
 
-            VisibleRowIds.Clear();
-            VisibleRowIds.UnionWith(PendingVisibleRowIds);
+            CopyIds(PendingVisibleRowIds, VisibleRowIds);
             PendingVisibleRowIds.Clear();
 
-            VisibleParentIds.Clear();
-            VisibleParentIds.UnionWith(PendingVisibleParentIds);
+            CopyIds(PendingVisibleParentIds, VisibleParentIds);
             PendingVisibleParentIds.Clear();
 
             if (changed)
@@ -364,7 +392,7 @@ namespace LoogaSoft.Hierarchy.Editor
             }
 
             _hoverCommitScheduled = true;
-            EditorApplication.delayCall += CommitHoveredBranch;
+            EditorApplication.delayCall += CommitHoveredBranchCallback;
         }
 
         private static void CommitHoveredBranch()

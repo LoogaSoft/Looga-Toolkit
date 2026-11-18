@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Reflection;
 using UnityEditor;
+using UnityEditor.Compilation;
 using UnityEditor.IMGUI.Controls;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -391,10 +393,13 @@ namespace LoogaSoft.Navigation.Editor
         private const string UnityAdvancedCategory = "Unity Advanced";
         private const string TextMeshProCategory = "TextMesh Pro";
         private const string LoogaSoftCategory = "LoogaSoft";
-        private const string KuberaCategory = "Kubera";
         private const string NuGetCategory = "NuGet";
-        private const string ProjectCategory = "Project";
+        private const string ProjectFallbackCategory = "Project";
         private const string OtherPackagesCategory = "Other Packages";
+
+        private static string _projectCategory;
+        private static string _projectPrefix;
+        private static HashSet<string> _projectAssemblies;
 
         private static readonly HashSet<string> AdditionalBuiltInWindowTypes = new()
         {
@@ -595,9 +600,10 @@ namespace LoogaSoft.Navigation.Editor
         #region Categories
         private static MenuCategoryCandidate GetCreatorCategory(Type windowType, string menuPath)
         {
+            if (IsProjectAssembly(windowType.Assembly.GetName().Name))
+                return new MenuCategoryCandidate(ProjectCategory, 5);
+
             string menuCreator = GetMenuCreator(menuPath);
-            if (string.Equals(menuCreator, KuberaCategory, StringComparison.OrdinalIgnoreCase))
-                return new MenuCategoryCandidate(KuberaCategory, 5);
 
             string knownCategory = GetKnownCreatorCategory(windowType);
             if (!string.IsNullOrEmpty(knownCategory))
@@ -626,9 +632,6 @@ namespace LoogaSoft.Navigation.Editor
             {
                 return TextMeshProCategory;
             }
-
-            if (ContainsAny(fullName, "Kubera") || ContainsAny(assemblyName, "Kubera"))
-                return KuberaCategory;
 
             if (fullName.StartsWith("LoogaSoft.", StringComparison.Ordinal) ||
                 assemblyName.StartsWith("LoogaSoft.", StringComparison.Ordinal))
@@ -668,9 +671,6 @@ namespace LoogaSoft.Navigation.Editor
             if (ContainsAny(creator, "TextMesh", "TextMesh Pro"))
                 return TextMeshProCategory;
 
-            if (ContainsAny(creator, "Kubera"))
-                return KuberaCategory;
-
             if (ContainsAny(creator, "NuGet", "Nu Get"))
                 return NuGetCategory;
 
@@ -683,7 +683,7 @@ namespace LoogaSoft.Navigation.Editor
         private static string GetAssemblyCreator(Type windowType)
         {
             string assemblyName = windowType.Assembly.GetName().Name;
-            if (assemblyName.StartsWith("Assembly-CSharp", StringComparison.OrdinalIgnoreCase))
+            if (IsProjectAssembly(assemblyName))
                 return ProjectCategory;
 
             string[] nameParts = assemblyName.Split('.');
@@ -698,6 +698,64 @@ namespace LoogaSoft.Navigation.Editor
             return ContainsAny(displayName, "NuGet", "Nu Get")
                 ? NuGetCategory
                 : displayName;
+        }
+
+        // The windows of the open project: the product name, or "Project" without one.
+        private static string ProjectCategory
+        {
+            get
+            {
+                if (_projectCategory == null)
+                {
+                    string productName = PlayerSettings.productName?.Trim();
+                    _projectCategory = string.IsNullOrEmpty(productName) ? ProjectFallbackCategory : productName;
+                }
+
+                return _projectCategory;
+            }
+        }
+
+        // The first word of the product name and a space. Project window names drop it, for example "Game Map
+        // Planner" in a project named "Game World" shows as "Map Planner".
+        private static string ProjectPrefix
+        {
+            get
+            {
+                if (_projectPrefix == null)
+                {
+                    string productName = PlayerSettings.productName?.Trim() ?? string.Empty;
+                    int space = productName.IndexOf(' ');
+                    string word = space > 0 ? productName[..space] : productName;
+                    _projectPrefix = word.Length > 0 ? word + " " : string.Empty;
+                }
+
+                return _projectPrefix;
+            }
+        }
+
+        // Assembly-CSharp assemblies and the assembly definitions with sources in the Assets folder.
+        private static bool IsProjectAssembly(string assemblyName)
+        {
+            if (assemblyName.StartsWith("Assembly-CSharp", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            if (_projectAssemblies == null)
+            {
+                _projectAssemblies = new HashSet<string>(StringComparer.Ordinal);
+                foreach (UnityEditor.Compilation.Assembly assembly in CompilationPipeline.GetAssemblies())
+                {
+                    foreach (string sourceFile in assembly.sourceFiles)
+                    {
+                        if (!sourceFile.StartsWith("Assets/", StringComparison.Ordinal))
+                            continue;
+
+                        _projectAssemblies.Add(assembly.name);
+                        break;
+                    }
+                }
+            }
+
+            return _projectAssemblies.Contains(assemblyName);
         }
 
         private static bool ContainsAny(string value, params string[] terms)
@@ -767,8 +825,9 @@ namespace LoogaSoft.Navigation.Editor
             name = ObjectNames.NicifyVariableName(name);
             if (name.StartsWith("Looga ", StringComparison.Ordinal))
                 name = name[6..];
-            else if (name.StartsWith("Kubera ", StringComparison.Ordinal))
-                name = name[7..];
+            else if (ProjectPrefix.Length > 0 && IsProjectAssembly(windowType.Assembly.GetName().Name) &&
+                     name.StartsWith(ProjectPrefix, StringComparison.Ordinal))
+                name = name[ProjectPrefix.Length..];
 
             if (name.EndsWith(" Window", StringComparison.Ordinal))
                 name = name[..^7];
@@ -817,11 +876,8 @@ namespace LoogaSoft.Navigation.Editor
             if (string.Equals(category, LoogaSoftCategory, StringComparison.OrdinalIgnoreCase))
                 return 3;
 
-            if (string.Equals(category, KuberaCategory, StringComparison.OrdinalIgnoreCase))
-                return 4;
-
             if (string.Equals(category, ProjectCategory, StringComparison.OrdinalIgnoreCase))
-                return 5;
+                return 4;
 
             if (string.Equals(category, OtherPackagesCategory, StringComparison.OrdinalIgnoreCase))
                 return 7;
@@ -856,6 +912,10 @@ namespace LoogaSoft.Navigation.Editor
             DockAreaType?.GetField("m_TotalTabWidth", InstanceFlags);
         private static readonly FieldInfo ScrollOffsetField =
             DockAreaType?.GetField("m_ScrollOffset", InstanceFlags);
+        // Compiled getters read the value fields without boxing. FieldInfo.GetValue boxes on each layout refresh.
+        private static readonly Func<Object, Rect> ReadTabAreaRect = CreateFieldGetter<Rect>(TabAreaRectField);
+        private static readonly Func<Object, float> ReadTotalTabWidth = CreateFieldGetter<float>(TotalTabWidthField);
+        private static readonly Func<Object, float> ReadScrollOffset = CreateFieldGetter<float>(ScrollOffsetField);
         private static readonly MethodInfo GetPaneTypesMethod =
             DockAreaType?.GetMethod("GetPaneTypes", InstanceFlags);
         private static readonly MethodInfo AddTabMethod = DockAreaType?.GetMethod(
@@ -889,10 +949,36 @@ namespace LoogaSoft.Navigation.Editor
             out float totalTabWidth,
             out float scrollOffset)
         {
-            tabArea = GetValue<Rect>(TabAreaRectField, dockArea);
-            totalTabWidth = GetValue<float>(TotalTabWidthField, dockArea);
-            scrollOffset = GetValue<float>(ScrollOffsetField, dockArea);
+            tabArea = ReadField(ReadTabAreaRect, dockArea);
+            totalTabWidth = ReadField(ReadTotalTabWidth, dockArea);
+            scrollOffset = ReadField(ReadScrollOffset, dockArea);
             return tabArea.width > 0f && tabArea.height > 0f && totalTabWidth > 0f;
+        }
+
+        private static Func<Object, T> CreateFieldGetter<T>(FieldInfo field)
+        {
+            if (field == null || field.IsStatic || field.FieldType != typeof(T))
+                return null;
+
+            ParameterExpression target = Expression.Parameter(typeof(Object), "target");
+            Expression value = Expression.Field(Expression.Convert(target, field.DeclaringType), field);
+            return Expression.Lambda<Func<Object, T>>(value, target).Compile();
+        }
+
+        private static T ReadField<T>(Func<Object, T> read, Object target)
+        {
+            if (read == null || target == null)
+                return default;
+
+            try
+            {
+                return read(target);
+            }
+            catch (Exception exception)
+            {
+                LogWarningOnce(exception);
+                return default;
+            }
         }
 
         public static void AddPaneTypes(Object dockArea, HashSet<Type> windowTypes)

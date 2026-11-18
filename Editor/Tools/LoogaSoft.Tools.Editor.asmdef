@@ -2,7 +2,9 @@
     "name": "LoogaSoft.Tools.Editor",
     "rootNamespace": "",
     "references": [
-        "GUID:6f061f1e728548c4a85ec153ea76e0a2"
+        "GUID:6f061f1e728548c4a85ec153ea76e0a2",
+        "GUID:9a1cbcb053644e34d9e11962c9f9e72c",
+        "GUID:64fffafd5203e504f93879c21ccfebac"
     ],
     "includePlatforms": [
         "Editor"

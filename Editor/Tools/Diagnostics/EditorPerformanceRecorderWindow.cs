@@ -127,6 +127,8 @@ namespace LoogaSoft.Tools.Editor
         private const double StallThresholdSeconds = 0.10d;
         private const double MaximumDurationSeconds = 120d;
         private const double MaximumNativeProfilerDurationSeconds = 15d;
+        // Stored in the project user settings. EditorPrefs is shared by all projects on the computer.
+        private const string LastCaptureKey = "LoogaSoft.EditorPerformanceRecorder.LastCapture";
 
         private static readonly List<PerformanceSample> Samples = new List<PerformanceSample>(512);
         private static readonly List<PerformanceEvent> Events = new List<PerformanceEvent>(128);
@@ -143,7 +145,8 @@ namespace LoogaSoft.Tools.Editor
 
         static EditorPerformanceRecorder()
         {
-            LastCaptureDirectory = EditorPrefs.GetString("LoogaSoft.EditorPerformanceRecorder.LastCapture", string.Empty);
+            string lastCapture = EditorUserSettings.GetConfigValue(LastCaptureKey);
+            LastCaptureDirectory = IsProjectCapture(lastCapture) ? lastCapture : string.Empty;
         }
 
         internal static event Action StateChanged;
@@ -225,7 +228,7 @@ namespace LoogaSoft.Tools.Editor
             WriteCaptureFiles(_captureNativeProfiler, profileSaved);
             WriteEditorLogExcerpt();
             LastCaptureDirectory = _captureDirectory;
-            EditorPrefs.SetString("LoogaSoft.EditorPerformanceRecorder.LastCapture", LastCaptureDirectory);
+            EditorUserSettings.SetConfigValue(LastCaptureKey, LastCaptureDirectory);
             Debug.Log($"Looga Toolkit saved the Editor performance capture to '{LastCaptureDirectory}'.");
             StateChanged?.Invoke();
         }
@@ -455,10 +458,27 @@ namespace LoogaSoft.Tools.Editor
             return builder.ToString();
         }
 
-        private static string CreateCaptureDirectory()
+        // A stored capture counts only when it still exists inside the capture folder of this project.
+        private static bool IsProjectCapture(string directory)
+        {
+            if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+            {
+                return false;
+            }
+
+            string root = GetCaptureRoot() + Path.DirectorySeparatorChar;
+            return Path.GetFullPath(directory).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string GetCaptureRoot()
         {
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-            string root = Path.Combine(projectRoot, "Library", "LoogaSoft", "EditorPerformanceCaptures");
+            return Path.Combine(projectRoot, "Library", "LoogaSoft", "EditorPerformanceCaptures");
+        }
+
+        private static string CreateCaptureDirectory()
+        {
+            string root = GetCaptureRoot();
             string directory = Path.Combine(root, DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
             Directory.CreateDirectory(directory);
             return directory;

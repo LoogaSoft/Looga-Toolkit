@@ -103,23 +103,24 @@ namespace LoogaSoft.Inspector.Editor
         {
             Event currentEvent = Event.current;
 
-            float controlY = LoogaEditorStyle.PixelSnapValue(
-                headerRect.y + (headerRect.height - EditorGUIUtility.singleLineHeight) * 0.5f);
+            // All header parts use the snapped top, so one list cannot sit 1 px lower than another list.
+            float controlHeight = LoogaEditorStyle.PixelFloor(EditorGUIUtility.singleLineHeight);
+            float controlY = LoogaEditorStyle.CenterInRow(headerRect.y, HeaderHeight, controlHeight);
             Rect removeRect = new(
                 headerRect.xMax - HeaderGap - HeaderButtonSize,
                 controlY,
                 HeaderButtonSize,
-                EditorGUIUtility.singleLineHeight);
+                controlHeight);
             Rect addRect = new(
                 removeRect.x - HeaderGap - HeaderButtonSize,
                 controlY,
                 HeaderButtonSize,
-                EditorGUIUtility.singleLineHeight);
+                controlHeight);
             Rect sizeRect = new(
                 addRect.x - HeaderGap - SizeFieldWidth,
                 controlY,
                 SizeFieldWidth,
-                EditorGUIUtility.singleLineHeight);
+                controlHeight);
             Rect toggleRect = new(
                 headerRect.x,
                 headerRect.y,
@@ -141,7 +142,7 @@ namespace LoogaSoft.Inspector.Editor
             {
                 Rect arrowRect = new(
                     labelX,
-                    headerRect.y + (headerRect.height - LoogaEditorStyle.FoldoutTriangleSize) * 0.5f,
+                    controlY + (controlHeight - LoogaEditorStyle.FoldoutTriangleSize) * 0.5f,
                     LoogaEditorStyle.FoldoutTriangleSize,
                     LoogaEditorStyle.FoldoutTriangleSize);
                 LoogaEditorStyle.DrawFoldoutTriangle(arrowRect, property.isExpanded);
@@ -150,9 +151,9 @@ namespace LoogaSoft.Inspector.Editor
 
             Rect labelRect = new(
                 labelX,
-                headerRect.y + 1f,
+                controlY + LoogaEditorStyle.Pixels(1f),
                 Mathf.Max(0f, toggleRect.xMax - labelX - HeaderInset),
-                headerRect.height);
+                controlHeight);
             EditorGUI.LabelField(labelRect, label, EditorStyles.label);
 
             EditorGUI.BeginChangeCheck();

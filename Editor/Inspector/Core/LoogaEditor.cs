@@ -205,6 +205,7 @@ namespace LoogaSoft.Inspector.Editor
         #region Drawers
         protected void DrawHeaderAttributes(Type inspectedType)
         {
+            LoogaBanner.DrawFor(inspectedType);
             DrawInspectorMessages(inspectedType);
             DrawNotices(inspectedType);
             DrawOpenEditorWindowButtons(inspectedType);
@@ -1294,13 +1295,15 @@ namespace LoogaSoft.Inspector.Editor
             if (alwaysExpanded)
                 property.isExpanded = true;
             Rect headerRect = EditorGUILayout.GetControlRect(false, ListHeaderHeight);
-            Rect boxRect = headerRect;
-            float headerControlY = Mathf.Round(CenterVertically(boxRect, EditorGUIUtility.singleLineHeight).y);
+            Rect boxRect = PixelSnap(headerRect);
+            // All header parts use the snapped top, so one list cannot sit 1 px lower than another list.
+            float controlHeight = LoogaEditorStyle.PixelFloor(EditorGUIUtility.singleLineHeight);
+            float headerControlY = LoogaEditorStyle.CenterInRow(boxRect.y, ListHeaderHeight, controlHeight);
             Rect sizeRect = new(
                 boxRect.xMax - ListSizeFieldWidth - ListHeaderButtonSize * 2f - ListHeaderButtonGap * 2f - ListSizeFieldRightPadding,
                 headerControlY,
                 ListSizeFieldWidth,
-                EditorGUIUtility.singleLineHeight);
+                controlHeight);
             Rect addRect = new(
                 sizeRect.xMax + ListHeaderButtonGap,
                 sizeRect.y,
@@ -1344,15 +1347,15 @@ namespace LoogaSoft.Inspector.Editor
 
             Rect arrowRect = new(
                 boxRect.x + ListHeaderLeftInset + ListHeaderAccentWidth,
-                CenterVertically(boxRect, LoogaEditorStyle.FoldoutTriangleSize).y,
+                headerControlY + (controlHeight - LoogaEditorStyle.FoldoutTriangleSize) * 0.5f,
                 LoogaEditorStyle.FoldoutTriangleSize,
                 LoogaEditorStyle.FoldoutTriangleSize);
             float labelX = alwaysExpanded ? arrowRect.x : arrowRect.xMax + ListHeaderTextArrowGap;
             Rect labelRect = new(
                 labelX,
-                boxRect.y + 1f,
+                headerControlY + LoogaEditorStyle.Pixels(1f),
                 Mathf.Max(0f, toggleRect.xMax - labelX - ListHeaderLeftInset),
-                boxRect.height);
+                controlHeight);
 
             if (!alwaysExpanded)
                 DrawListFoldoutArrow(arrowRect, isExpanded);

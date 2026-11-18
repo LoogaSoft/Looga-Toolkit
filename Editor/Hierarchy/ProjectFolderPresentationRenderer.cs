@@ -11,16 +11,31 @@ namespace LoogaSoft.Hierarchy.Editor
         private const float GridLabelHeight = 18f;
         private const float GlyphScale = 0.46f;
 
+        // Folder paths by GUID, or null for an item that is not a folder. GUIDToAssetPath allocates a string for
+        // each item on each GUI event. A project change can move or delete assets, so it clears the cache.
+        private static readonly Dictionary<string, string> FolderPaths = new();
+
         static ProjectFolderPresentationRenderer()
         {
             EditorApplication.projectWindowItemOnGUI -= DrawFolder;
             EditorApplication.projectWindowItemOnGUI += DrawFolder;
+            EditorApplication.projectChanged -= FolderPaths.Clear;
+            EditorApplication.projectChanged += FolderPaths.Clear;
         }
 
         private static void DrawFolder(string guid, Rect itemRect)
         {
-            string path = AssetDatabase.GUIDToAssetPath(guid);
-            if (string.IsNullOrEmpty(path) || !AssetDatabase.IsValidFolder(path))
+            if (!FolderPaths.TryGetValue(guid, out string path))
+            {
+                path = AssetDatabase.GUIDToAssetPath(guid);
+                if (string.IsNullOrEmpty(path) || !AssetDatabase.IsValidFolder(path))
+                {
+                    path = null;
+                }
+                FolderPaths[guid] = path;
+            }
+
+            if (path == null)
             {
                 return;
             }
