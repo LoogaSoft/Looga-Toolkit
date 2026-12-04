@@ -12,11 +12,16 @@ namespace LoogaSoft.Inspector.Editor
     /// <remarks>
     /// Packages register sources from editor code. The registry reads every source a few times each second, so a
     /// source must be cheap: no scene searches, and no allocations when nothing runs.
+    /// A source from <see cref="RegisterWork"/> also tells if its work waits to start or runs. After each script load,
+    /// <see cref="LoadSettled"/> is raised once, when no such source has pending work.
     /// </remarks>
     public static class LoogaActivity
     {
         private const double PollInterval = 0.25;
         private const string ShaderSource = "Unity/Shaders";
+        // The load settles after this many reads in a row without pending work. Two reads let one system give its work
+        // to the next one in a later editor frame.
+        private const int SettledReads = 2;
 
         // Progress task of a source and the description that it shows.
         private sealed class Task
@@ -25,17 +30,33 @@ namespace LoogaSoft.Inspector.Editor
             internal string Description;
         }
 
-        private static readonly Dictionary<string, Action<List<string>>> _sources = new();
+        // A source adds its entries and returns true while its work waits or runs. Sources from Register return false.
+        private static readonly Dictionary<string, Func<List<string>, bool>> _sources = new();
         private static readonly Dictionary<string, Task> _tasks = new();
         private static readonly List<string> _entries = new();
         private static readonly List<string> _next = new();
+        private static readonly List<string> _pending = new();
+        private static readonly List<string> _nextPending = new();
         private static double _nextPoll;
+        private static int _quietReads;
 
         /// <summary>Raised after the entries change.</summary>
         public static event Action Changed;
 
+        /// <summary>
+        /// Raised once after each script load, when the sources from <see cref="RegisterWork"/> report no pending work
+        /// in two reads in a row.
+        /// </summary>
+        public static event Action LoadSettled;
+
         /// <summary>The entries of the last read, one line for each task that runs.</summary>
         public static IReadOnlyList<string> Entries => _entries;
+
+        /// <summary>The keys of the sources with pending work at the last read.</summary>
+        public static IReadOnlyList<string> PendingWork => _pending;
+
+        /// <summary>True after <see cref="LoadSettled"/> was raised for this script load.</summary>
+        public static bool IsLoadSettled { get; private set; }
 
         [InitializeOnLoadMethod]
         private static void Initialize()
@@ -51,6 +72,26 @@ namespace LoogaSoft.Inspector.Editor
         /// 37". A registration with the same key replaces the earlier one. The key is the name of its progress task.
         /// </summary>
         public static void Register(string key, Action<List<string>> source)
+        {
+            if (source == null) return;
+            RegisterSource(key, entries =>
+            {
+                source(entries);
+                return false;
+            });
+        }
+
+        /// <summary>
+        /// Registers a source as <see cref="Register"/> does, for work that <see cref="LoadSettled"/> waits for. The
+        /// source returns true while its work waits to start or runs, for example a terrain update that waits for its
+        /// sources. It must return false on its own when the work ends, also when the work cannot run.
+        /// </summary>
+        public static void RegisterWork(string key, Func<List<string>, bool> source)
+        {
+            RegisterSource(key, source);
+        }
+
+        private static void RegisterSource(string key, Func<List<string>, bool> source)
         {
             if (string.IsNullOrEmpty(key) || source == null) return;
             _sources[key] = source;
@@ -70,12 +111,16 @@ namespace LoogaSoft.Inspector.Editor
             if (now < _nextPoll) return;
             _nextPoll = now + PollInterval;
             _next.Clear();
-            foreach (KeyValuePair<string, Action<List<string>>> source in _sources)
+            _nextPending.Clear();
+            foreach (KeyValuePair<string, Func<List<string>, bool>> source in _sources)
             {
                 int first = _next.Count;
                 try
                 {
-                    source.Value(_next);
+                    if (source.Value(_next))
+                    {
+                        _nextPending.Add(source.Key);
+                    }
                 }
                 catch (Exception exception)
                 {
@@ -87,10 +132,26 @@ namespace LoogaSoft.Inspector.Editor
                     ShowTask(source.Key, first);
                 }
             }
-            if (SameEntries()) return;
-            _entries.Clear();
-            _entries.AddRange(_next);
-            Changed?.Invoke();
+            _pending.Clear();
+            _pending.AddRange(_nextPending);
+            if (!SameEntries())
+            {
+                _entries.Clear();
+                _entries.AddRange(_next);
+                Changed?.Invoke();
+            }
+            UpdateLoadSettled();
+        }
+
+        // Script compilation and asset imports can start more work, so the load does not settle during them.
+        private static void UpdateLoadSettled()
+        {
+            if (IsLoadSettled) return;
+            bool quiet = _pending.Count == 0 && !EditorApplication.isCompiling && !EditorApplication.isUpdating;
+            _quietReads = quiet ? _quietReads + 1 : 0;
+            if (_quietReads < SettledReads) return;
+            IsLoadSettled = true;
+            LoadSettled?.Invoke();
         }
 
         // Shows the entries of a source from index first as its progress task, or removes the task without entries.

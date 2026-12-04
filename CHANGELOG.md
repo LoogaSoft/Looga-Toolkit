@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `LoogaActivity.RegisterWork`: a source that also returns true while its work waits to start or runs.
+  `LoogaActivity.LoadSettled` is raised once after each script load, at the second read in a row without pending work
+  (not during compilation or asset imports). New `PendingWork` and `IsLoadSettled`.
 - Added the Texture Packer window (`LoogaSoft > Toolkit > Texture Packer`). The Pack tab packs a channel of any
   texture (R, G, B, A, or gray), or a constant, into each RGBA channel, with invert. The Unpack tab can repack the
   source into a new channel order and write any channels to separate textures (custom file prefix, Unused Channels
@@ -13,6 +16,12 @@
   views (found by the scene asset GUID); the overlay shows the views of the active scene. The views are kept in
   `UserSettings/LoogaSavedViews.asset` (per user), so a request can refer to "view 1" and "view 2" and tools can
   render the same cameras.
+- "Saved Views" groups and single-view edits. A view number is unique in its scene and is not used again after a
+  delete, so "view 3" always means the same camera (`LoogaSavedViews.TryFind`). Each view is in one named group. The
+  group menu at the start of the overlay chooses, adds, renames, or deletes a group. + and Clear act on the shown
+  group. A right-click on a number opens the view menu: Go To, Update To Current View, Rename, Move To Group, Copy To
+  Group, and Delete. Each edit can be undone. Views from an older file keep their numbers and go into the group
+  "Views".
 - Added the Game toggle to the "Saved Views" overlay (`LoogaGameViewFollow`): the main camera follows the Scene view, so
   the Game view shows the same view and the saved views. The pose is set without undo and does not mark the scene as
   changed; the original pose comes back when the toggle is off, before a scene save, before play mode, and before a
