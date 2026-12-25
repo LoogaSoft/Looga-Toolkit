@@ -6,7 +6,7 @@ Looga Toolkit replaces the standard Transform inspector with authoring controls 
 
 - Use **Local** to edit values relative to the parent.
 - Use **World** to edit world position, world rotation, and calculated world scale.
-- Use the row buttons to copy, paste, or reset one vector.
+- Use the arrow button at the end of a row to copy, paste, or reset one vector.
 - Read **Size** to inspect the world-space size of rendered geometry under the transform.
 - When rendered geometry does not exist, Size uses enabled collider bounds.
 

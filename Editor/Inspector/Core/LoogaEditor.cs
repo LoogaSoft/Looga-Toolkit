@@ -26,7 +26,7 @@ namespace LoogaSoft.Inspector.Editor
         private int _hoveredListIndex = -1;
         private LoogaSidebarSerializedView _sidebarView;
         private SerializedObject _nestedSerializedObject;
-        private readonly HashSet<int> _inlineObjectStack = new();
+        private readonly HashSet<EntityId> _inlineObjectStack = new();
         private readonly List<SerializedProperty> _rootSerializedProperties = new();
         private readonly Dictionary<string, SerializedProperty> _rootPropertiesByName = new(StringComparer.Ordinal);
         private static readonly Dictionary<Type, InspectorLayout> _layoutCache = new();
@@ -173,8 +173,8 @@ namespace LoogaSoft.Inspector.Editor
             if (embeddedObject == null)
                 return;
 
-            int currentTargetId = InspectedTarget != null ? InspectedTarget.GetInstanceID() : 0;
-            int embeddedTargetId = embeddedObject.GetInstanceID();
+            EntityId currentTargetId = InspectedTarget != null ? InspectedTarget.GetEntityId() : EntityId.None;
+            EntityId embeddedTargetId = embeddedObject.GetEntityId();
             if (embeddedTargetId == currentTargetId || _inlineObjectStack.Contains(embeddedTargetId))
             {
                 EditorGUILayout.HelpBox(
@@ -183,7 +183,7 @@ namespace LoogaSoft.Inspector.Editor
                 return;
             }
 
-            bool addedCurrentTarget = currentTargetId != 0 && _inlineObjectStack.Add(currentTargetId);
+            bool addedCurrentTarget = currentTargetId != EntityId.None && _inlineObjectStack.Add(currentTargetId);
             _inlineObjectStack.Add(embeddedTargetId);
 
             SerializedObject previousObject = _nestedSerializedObject;

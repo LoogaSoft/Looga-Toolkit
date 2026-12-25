@@ -22,8 +22,8 @@ namespace LoogaSoft.Hierarchy.Editor
 
         private static readonly Dictionary<Type, GUIContent> ComponentContents = new();
         private static readonly Dictionary<int, string> CountLabels = new();
-        private static readonly Dictionary<int, RevealState> RevealStates = new();
-        private static readonly List<int> RevealStateIds = new();
+        private static readonly Dictionary<EntityId, RevealState> RevealStates = new();
+        private static readonly List<EntityId> RevealStateIds = new();
 
         private static readonly GUIContent ScriptContent =
             CreateIconContent("cs Script Icon", "C#", "MonoBehaviours");
@@ -31,7 +31,7 @@ namespace LoogaSoft.Hierarchy.Editor
             new("…", "More component types are hidden by the configured icon limit.");
         private static readonly GUIContent SummaryContent = new();
         private static Texture2D _summaryIcon;
-        private static int _hoveredRowInstanceId;
+        private static EntityId _hoveredRowInstanceId;
 
         private static readonly GUIStyle IconStyle = new(EditorStyles.label)
         {
@@ -64,7 +64,7 @@ namespace LoogaSoft.Hierarchy.Editor
         internal static void Draw(GameObject gameObject, Rect rowRect, int maximumComponentIcons)
         {
             HierarchyComponentSummary summary = HierarchyComponentCache.Get(gameObject);
-            int instanceId = gameObject.GetInstanceID();
+            EntityId instanceId = gameObject.GetEntityId();
             if (!summary.HasComponents)
             {
                 RevealStates.Remove(instanceId);
@@ -139,14 +139,14 @@ namespace LoogaSoft.Hierarchy.Editor
             }
         }
 
-        private static void UpdateHoveredRow(int instanceId, bool pointerOverRow)
+        private static void UpdateHoveredRow(EntityId instanceId, bool pointerOverRow)
         {
             EventType eventType = Event.current.type;
             if (eventType == EventType.MouseLeaveWindow)
             {
-                if (_hoveredRowInstanceId != 0)
+                if (_hoveredRowInstanceId != EntityId.None)
                 {
-                    _hoveredRowInstanceId = 0;
+                    _hoveredRowInstanceId = EntityId.None;
                     EditorApplication.RepaintHierarchyWindow();
                 }
 
@@ -165,7 +165,7 @@ namespace LoogaSoft.Hierarchy.Editor
             }
             else if (!pointerOverRow && _hoveredRowInstanceId == instanceId)
             {
-                _hoveredRowInstanceId = 0;
+                _hoveredRowInstanceId = EntityId.None;
                 EditorApplication.RepaintHierarchyWindow();
             }
         }
@@ -335,7 +335,7 @@ namespace LoogaSoft.Hierarchy.Editor
         }
 
         private static float UpdateReveal(
-            int instanceId,
+            EntityId instanceId,
             bool pointerOverControl,
             bool updateTarget)
         {
@@ -383,14 +383,14 @@ namespace LoogaSoft.Hierarchy.Editor
             double now = EditorApplication.timeSinceStartup;
             bool changed = false;
             RevealStateIds.Clear();
-            foreach (int instanceId in RevealStates.Keys)
+            foreach (EntityId instanceId in RevealStates.Keys)
             {
                 RevealStateIds.Add(instanceId);
             }
 
             for (int index = 0; index < RevealStateIds.Count; index++)
             {
-                int instanceId = RevealStateIds[index];
+                EntityId instanceId = RevealStateIds[index];
                 RevealState previousState = RevealStates[instanceId];
                 RevealState state = AdvanceReveal(previousState, now);
                 changed |= !Mathf.Approximately(state.Progress, previousState.Progress);
@@ -435,7 +435,7 @@ namespace LoogaSoft.Hierarchy.Editor
             }
         }
 
-        private static float GetRevealProgress(int instanceId)
+        private static float GetRevealProgress(EntityId instanceId)
         {
             return RevealStates.TryGetValue(instanceId, out RevealState state)
                 ? state.Progress

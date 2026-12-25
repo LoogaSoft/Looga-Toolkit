@@ -140,9 +140,8 @@ namespace LoogaSoft.Navigation.Editor
             _button.style.width = ButtonSize;
             _button.style.minWidth = ButtonSize;
             _button.style.maxWidth = ButtonSize;
-            _button.style.height = ButtonSize;
-            _button.style.minHeight = ButtonSize;
-            _button.style.maxHeight = ButtonSize;
+            _button.style.minHeight = 0f;
+            _button.style.maxHeight = StyleKeyword.None;
             _button.style.marginLeft = 0f;
             _button.style.marginRight = 0f;
             _button.style.marginTop = 0f;
@@ -184,19 +183,25 @@ namespace LoogaSoft.Navigation.Editor
                     _dockArea,
                     out Rect tabArea,
                     out float totalTabWidth,
-                    out float scrollOffset))
+                    out float scrollOffset,
+                    out Rect scrollRightArea))
             {
                 _button.style.display = DisplayStyle.None;
                 return;
             }
 
-            float maximumLeft = tabArea.xMax - ButtonSize;
-            float tabRight = tabArea.xMin + totalTabWidth - scrollOffset + TabGap;
-            float left = Mathf.Clamp(tabRight, tabArea.xMin, maximumLeft);
-            float top = tabArea.yMin + Mathf.Max(0f, (tabArea.height - ButtonSize) * 0.5f);
+            float tabRight = tabArea.xMin + totalTabWidth - scrollOffset;
+            bool showsScrollArrow = tabRight > tabArea.xMax && scrollRightArea.width > 0f;
+            float rightLimit = showsScrollArrow ? scrollRightArea.xMin : tabArea.xMax;
+            float maximumLeft = Mathf.Max(tabArea.xMin, rightLimit - ButtonSize);
+            float left = Mathf.Min(tabRight + TabGap, maximumLeft);
 
             _button.style.left = Mathf.Round(left);
-            _button.style.top = Mathf.Round(top);
+            _button.style.top = tabArea.yMin;
+            _button.style.height = tabArea.height;
+
+            // Hide the part of a tab that is behind the button.
+            _button.style.backgroundColor = tabRight > left ? GetTabBarColor() : Color.clear;
             _button.style.display = DisplayStyle.Flex;
             _button.BringToFront();
         }
@@ -204,6 +209,20 @@ namespace LoogaSoft.Navigation.Editor
         public void Dispose()
         {
             _button.RemoveFromHierarchy();
+        }
+
+        // These values match the background color of Unity's "dockarea" style.
+        private static Color GetTabBarColor()
+        {
+#if UNITY_6000_7_OR_NEWER
+            return EditorGUIUtility.isProSkin
+                ? new Color32(20, 20, 20, 255)
+                : new Color32(220, 220, 220, 255);
+#else
+            return EditorGUIUtility.isProSkin
+                ? new Color32(40, 40, 40, 255)
+                : new Color32(165, 165, 165, 255);
+#endif
         }
 
         private void OpenWindowMenu()
@@ -912,10 +931,14 @@ namespace LoogaSoft.Navigation.Editor
             DockAreaType?.GetField("m_TotalTabWidth", InstanceFlags);
         private static readonly FieldInfo ScrollOffsetField =
             DockAreaType?.GetField("m_ScrollOffset", InstanceFlags);
+        // The rectangle is empty when Unity does not show the right scroll arrow.
+        private static readonly FieldInfo ScrollRightRectField =
+            DockAreaType?.GetField("m_ScrollRightRect", InstanceFlags);
         // Compiled getters read the value fields without boxing. FieldInfo.GetValue boxes on each layout refresh.
         private static readonly Func<Object, Rect> ReadTabAreaRect = CreateFieldGetter<Rect>(TabAreaRectField);
         private static readonly Func<Object, float> ReadTotalTabWidth = CreateFieldGetter<float>(TotalTabWidthField);
         private static readonly Func<Object, float> ReadScrollOffset = CreateFieldGetter<float>(ScrollOffsetField);
+        private static readonly Func<Object, Rect> ReadScrollRightRect = CreateFieldGetter<Rect>(ScrollRightRectField);
         private static readonly MethodInfo GetPaneTypesMethod =
             DockAreaType?.GetMethod("GetPaneTypes", InstanceFlags);
         private static readonly MethodInfo AddTabMethod = DockAreaType?.GetMethod(
@@ -947,11 +970,13 @@ namespace LoogaSoft.Navigation.Editor
             Object dockArea,
             out Rect tabArea,
             out float totalTabWidth,
-            out float scrollOffset)
+            out float scrollOffset,
+            out Rect scrollRightArea)
         {
             tabArea = ReadField(ReadTabAreaRect, dockArea);
             totalTabWidth = ReadField(ReadTotalTabWidth, dockArea);
             scrollOffset = ReadField(ReadScrollOffset, dockArea);
+            scrollRightArea = ReadField(ReadScrollRightRect, dockArea);
             return tabArea.width > 0f && tabArea.height > 0f && totalTabWidth > 0f;
         }
 

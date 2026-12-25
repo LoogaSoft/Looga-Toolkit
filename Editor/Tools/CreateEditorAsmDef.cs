@@ -11,7 +11,11 @@ namespace LoogaSoft.Tools.Editor
         public static void CreateAsset()
         {
             ProjectWindowUtil.StartNameEditingIfProjectWindowExists(
+#if UNITY_6000_7_OR_NEWER
+                EntityId.None,
+#else
                 0,
+#endif
                 ScriptableObject.CreateInstance<DoCreateEditorAssemblyDefinition>(),
                 "NewEditorAsmDef.asmdef",
                 EditorGUIUtility.IconContent("AssemblyDefinitionAsset Icon").image as Texture2D,
@@ -20,9 +24,16 @@ namespace LoogaSoft.Tools.Editor
         }
     }
 
+    // Unity 6.7 replaces EndNameEditAction with AssetCreationEndAction, which gives an entity ID.
+#if UNITY_6000_7_OR_NEWER
+    public class DoCreateEditorAssemblyDefinition : AssetCreationEndAction
+    {
+        public override void Action(EntityId entityId, string pathName, string resourceFile)
+#else
     public class DoCreateEditorAssemblyDefinition : EndNameEditAction
     {
         public override void Action(int instanceId, string pathName, string resourceFile)
+#endif
         {
             string fileName = Path.GetFileNameWithoutExtension(pathName);
 

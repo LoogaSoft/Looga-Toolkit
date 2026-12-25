@@ -6,7 +6,7 @@ namespace LoogaSoft.Hierarchy.Editor
 {
     internal static class HierarchyInteractionHandler
     {
-        private static int _pendingAltRightClickId;
+        private static EntityId _pendingAltRightClickId;
 
         internal static void Handle(GameObject gameObject, Rect rowRect)
         {
@@ -28,14 +28,14 @@ namespace LoogaSoft.Hierarchy.Editor
                 }
 
                 _pendingAltRightClickId = current.button == 1 && current.alt
-                    ? gameObject.GetInstanceID()
-                    : 0;
+                    ? gameObject.GetEntityId()
+                    : EntityId.None;
             }
             else if (current.type == EventType.ContextClick)
             {
                 bool showLoogaMenu = current.alt ||
-                    _pendingAltRightClickId == gameObject.GetInstanceID();
-                _pendingAltRightClickId = 0;
+                    _pendingAltRightClickId == gameObject.GetEntityId();
+                _pendingAltRightClickId = EntityId.None;
                 if (!showLoogaMenu)
                 {
                     return;

@@ -9,8 +9,8 @@ namespace LoogaSoft.Hierarchy.Editor
     {
         private const char LocatorSeparator = '|';
 
-        private static readonly Dictionary<int, string> GlobalIdCache = new();
-        private static readonly Dictionary<int, string> LocatorCache = new();
+        private static readonly Dictionary<EntityId, string> GlobalIdCache = new();
+        private static readonly Dictionary<EntityId, string> LocatorCache = new();
 
         static HierarchyObjectId()
         {
@@ -19,7 +19,7 @@ namespace LoogaSoft.Hierarchy.Editor
 
         internal static string Get(GameObject gameObject)
         {
-            int instanceId = gameObject.GetInstanceID();
+            EntityId instanceId = gameObject.GetEntityId();
             if (!GlobalIdCache.TryGetValue(instanceId, out string objectId))
             {
                 objectId = GlobalObjectId.GetGlobalObjectIdSlow(gameObject).ToString();
@@ -35,7 +35,7 @@ namespace LoogaSoft.Hierarchy.Editor
         /// </summary>
         internal static string GetLocator(GameObject gameObject)
         {
-            int instanceId = gameObject.GetInstanceID();
+            EntityId instanceId = gameObject.GetEntityId();
             if (LocatorCache.TryGetValue(instanceId, out string locator))
             {
                 return locator;

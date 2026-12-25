@@ -8,7 +8,7 @@ namespace LoogaSoft.Tags.Editor
     public sealed class LoogaTagDrawer : PropertyDrawer
     {
         private static GUIContent[] _tagOptions;
-        private static int _cachedDatabaseId;
+        private static EntityId _cachedDatabaseId;
         private static int _cachedContentHash;
 
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
@@ -64,13 +64,13 @@ namespace LoogaSoft.Tags.Editor
             }
 
             if (_tagOptions != null &&
-                _cachedDatabaseId == database.GetInstanceID() &&
+                _cachedDatabaseId == database.GetEntityId() &&
                 _cachedContentHash == contentHash)
             {
                 return;
             }
 
-            _cachedDatabaseId = database.GetInstanceID();
+            _cachedDatabaseId = database.GetEntityId();
             _cachedContentHash = contentHash;
             _tagOptions = new GUIContent[database.Tags.Count + 1];
             _tagOptions[0] = new GUIContent("None");

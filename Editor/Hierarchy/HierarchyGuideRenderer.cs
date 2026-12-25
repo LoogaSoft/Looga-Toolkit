@@ -15,14 +15,14 @@ namespace LoogaSoft.Hierarchy.Editor
         private const float IndentWidth = 14f;
         private const float ParentElbowLength = IndentWidth * 0.5f;
 
-        private static readonly HashSet<int> SelectedInstanceIds = new();
+        private static readonly HashSet<EntityId> SelectedInstanceIds = new();
         private static readonly List<BranchTarget> SelectedBranches = new();
-        private static readonly HashSet<int> VisibleRowIds = new();
-        private static readonly HashSet<int> PendingVisibleRowIds = new();
-        private static readonly HashSet<int> VisibleParentIds = new();
-        private static readonly HashSet<int> PendingVisibleParentIds = new();
-        private static readonly HashSet<int> ExpandedParentIds = new();
-        private static readonly HashSet<int> PendingExpandedParentIds = new();
+        private static readonly HashSet<EntityId> VisibleRowIds = new();
+        private static readonly HashSet<EntityId> PendingVisibleRowIds = new();
+        private static readonly HashSet<EntityId> VisibleParentIds = new();
+        private static readonly HashSet<EntityId> PendingVisibleParentIds = new();
+        private static readonly HashSet<EntityId> ExpandedParentIds = new();
+        private static readonly HashSet<EntityId> PendingExpandedParentIds = new();
         // Cached callbacks. A method group allocates a new delegate on each repaint.
         private static readonly EditorApplication.CallbackFunction CommitVisibleParentsCallback = CommitVisibleParents;
         private static readonly EditorApplication.CallbackFunction CommitHoveredBranchCallback = CommitHoveredBranch;
@@ -40,8 +40,13 @@ namespace LoogaSoft.Hierarchy.Editor
 
         static HierarchyGuideRenderer()
         {
-            EditorApplication.hierarchyWindowItemOnGUI -= DrawRow;
-            EditorApplication.hierarchyWindowItemOnGUI += DrawRow;
+#if UNITY_6000_7_OR_NEWER
+            EditorApplication.hierarchyWindowItemByEntityIdOnGUI -= DrawRow;
+            EditorApplication.hierarchyWindowItemByEntityIdOnGUI += DrawRow;
+#else
+            EditorApplication.hierarchyWindowItemOnGUI -= DrawRowByInstanceId;
+            EditorApplication.hierarchyWindowItemOnGUI += DrawRowByInstanceId;
+#endif
             Selection.selectionChanged -= CacheSelection;
             Selection.selectionChanged += CacheSelection;
             EditorApplication.hierarchyChanged -= CacheSelection;
@@ -65,13 +70,22 @@ namespace LoogaSoft.Hierarchy.Editor
             CacheSelection();
         }
 
-        private static void DrawRow(int instanceId, Rect rowRect)
+#if !UNITY_6000_7_OR_NEWER
+        // The hierarchy callback supplies an instance ID before Unity 6.7.
+        private static void DrawRowByInstanceId(int instanceId, Rect rowRect)
+        {
+            DrawRow(EditorUtility.EntityIdToObject(instanceId), rowRect);
+        }
+#endif
+
+        private static void DrawRow(EntityId entityId, Rect rowRect)
+        {
+            DrawRow(EditorUtility.EntityIdToObject(entityId), rowRect);
+        }
+
+        private static void DrawRow(Object hierarchyObject, Rect rowRect)
         {
             HierarchyGuideSettings settings = HierarchyGuideSettings.instance;
-            // The hierarchy callback still supplies an instance ID in Unity 6.3.
-#pragma warning disable CS0618
-            Object hierarchyObject = EditorUtility.InstanceIDToObject(instanceId);
-#pragma warning restore CS0618
             if (hierarchyObject is not GameObject gameObject)
             {
                 return;
@@ -128,7 +142,7 @@ namespace LoogaSoft.Hierarchy.Editor
                     pixelsPerPoint);
             }
 
-            int gameObjectId = gameObject.GetInstanceID();
+            EntityId gameObjectId = gameObject.GetEntityId();
             if (VisibleParentIds.Contains(gameObjectId) && IsExpandedParent(gameObjectId))
             {
                 DrawVertical(currentGuideX, centerY, rowRect.yMax, thickness, color, pixelsPerPoint);
@@ -147,7 +161,7 @@ namespace LoogaSoft.Hierarchy.Editor
             }
 
             int itemDepth = GetDepth(item);
-            int hoveredId = _hoveredBranch.InstanceId;
+            EntityId hoveredId = _hoveredBranch.InstanceId;
             if (IsBranchVisible(_hoveredBranch) && !SelectedInstanceIds.Contains(hoveredId))
             {
                 DrawInteractiveBranchSegment(
@@ -186,7 +200,7 @@ namespace LoogaSoft.Hierarchy.Editor
             for (int i = 0; i < selectedObjects.Length; i++)
             {
                 GameObject selectedObject = selectedObjects[i];
-                SelectedInstanceIds.Add(selectedObject.GetInstanceID());
+                SelectedInstanceIds.Add(selectedObject.GetEntityId());
                 SelectedBranches.Add(new BranchTarget(selectedObject.transform));
             }
 
@@ -240,11 +254,11 @@ namespace LoogaSoft.Hierarchy.Editor
                 return;
             }
 
-            PendingVisibleRowIds.Add(gameObject.GetInstanceID());
+            PendingVisibleRowIds.Add(gameObject.GetEntityId());
             Transform parent = gameObject.transform.parent;
             if (parent != null)
             {
-                PendingVisibleParentIds.Add(parent.gameObject.GetInstanceID());
+                PendingVisibleParentIds.Add(parent.gameObject.GetEntityId());
             }
 
             if (_visibleParentsCommitScheduled)
@@ -282,7 +296,7 @@ namespace LoogaSoft.Hierarchy.Editor
                 GameObject expandedObject = expandedObjects[i];
                 if (expandedObject != null)
                 {
-                    PendingExpandedParentIds.Add(expandedObject.GetInstanceID());
+                    PendingExpandedParentIds.Add(expandedObject.GetEntityId());
                 }
             }
 
@@ -301,14 +315,14 @@ namespace LoogaSoft.Hierarchy.Editor
         }
 
         // HashSet.SetEquals and UnionWith take IEnumerable and box the enumerator. These loops make no garbage.
-        private static bool SameIds(HashSet<int> current, HashSet<int> pending)
+        private static bool SameIds(HashSet<EntityId> current, HashSet<EntityId> pending)
         {
             if (current.Count != pending.Count)
             {
                 return false;
             }
 
-            foreach (int id in pending)
+            foreach (EntityId id in pending)
             {
                 if (!current.Contains(id))
                 {
@@ -319,10 +333,10 @@ namespace LoogaSoft.Hierarchy.Editor
             return true;
         }
 
-        private static void CopyIds(HashSet<int> source, HashSet<int> target)
+        private static void CopyIds(HashSet<EntityId> source, HashSet<EntityId> target)
         {
             target.Clear();
-            foreach (int id in source)
+            foreach (EntityId id in source)
             {
                 target.Add(id);
             }
@@ -330,10 +344,10 @@ namespace LoogaSoft.Hierarchy.Editor
 
         internal static bool IsExpanded(GameObject gameObject)
         {
-            return gameObject != null && IsExpandedParent(gameObject.GetInstanceID());
+            return gameObject != null && IsExpandedParent(gameObject.GetEntityId());
         }
 
-        private static bool IsExpandedParent(int instanceId)
+        private static bool IsExpandedParent(EntityId instanceId)
         {
             return !_expandedStateInitialized || ExpandedParentIds.Contains(instanceId);
         }
@@ -348,7 +362,7 @@ namespace LoogaSoft.Hierarchy.Editor
             Transform ancestor = item.parent;
             while (ancestor != null)
             {
-                if (!ExpandedParentIds.Contains(ancestor.gameObject.GetInstanceID()))
+                if (!ExpandedParentIds.Contains(ancestor.gameObject.GetEntityId()))
                 {
                     return false;
                 }
@@ -591,7 +605,7 @@ namespace LoogaSoft.Hierarchy.Editor
                 Parent = item != null ? item.parent : null;
                 SiblingIndex = item != null ? item.GetSiblingIndex() : -1;
                 Depth = item != null ? GetDepth(item) : 0;
-                InstanceId = item != null ? item.gameObject.GetInstanceID() : 0;
+                InstanceId = item != null ? item.gameObject.GetEntityId() : EntityId.None;
             }
 
             public Transform Item { get; }
@@ -602,7 +616,7 @@ namespace LoogaSoft.Hierarchy.Editor
 
             public int Depth { get; }
 
-            public int InstanceId { get; }
+            public EntityId InstanceId { get; }
 
             public bool IsValid => Item != null && Parent != null;
         }

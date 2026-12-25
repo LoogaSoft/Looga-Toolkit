@@ -19,7 +19,6 @@ namespace LoogaSoft.Inspector.Editor
     {
         private const string InspectorListClassName = "unity-inspector-editors-list";
         private const string ToolbarName = "Looga Component Clipboard Toolbar";
-        private const int AllComponentsButtonId = -1;
         private const float ToolbarPadding = 1f;
         private const float DividerHeight = 1f;
         private const float ActionButtonWidth = 28f;
@@ -278,7 +277,7 @@ namespace LoogaSoft.Inspector.Editor
         private sealed class InspectorToolbarContainer
         {
             private readonly PropertyInfo _lockedProperty;
-            private readonly HashSet<int> _selectedComponentIds = new();
+            private readonly HashSet<EntityId> _selectedComponentIds = new();
             private VisualElement _editorList;
             private VisualElement _toolbar;
             private VisualElement _contentRoot;
@@ -643,11 +642,11 @@ namespace LoogaSoft.Inspector.Editor
 
             private Button CreateComponentButton(ComponentButtonInfo info, float width)
             {
-                bool selected = IsComponentButtonSelected(info.ComponentId);
+                bool selected = IsComponentButtonSelected(info);
 
                 Button button = new(() =>
                 {
-                    if (info.ComponentId == AllComponentsButtonId)
+                    if (info.IsAll)
                         _selectedComponentIds.Clear();
                     else if (!_selectedComponentIds.Add(info.ComponentId))
                         _selectedComponentIds.Remove(info.ComponentId);
@@ -748,8 +747,8 @@ namespace LoogaSoft.Inspector.Editor
                     if (!ShouldShowComponentButton(component))
                         continue;
 
-                    int id = component != null ? component.GetInstanceID() : 0;
-                    builder.Append(id);
+                    EntityId id = component != null ? component.GetEntityId() : EntityId.None;
+                    builder.Append(id.ToString());
                     builder.Append(':');
                     builder.Append(component != null ? component.GetType().FullName : "Missing");
                     builder.Append(':');
@@ -765,11 +764,11 @@ namespace LoogaSoft.Inspector.Editor
                 return component == null || !component.hideFlags.HasFlag(HideFlags.HideInInspector);
             }
 
-            private bool IsComponentButtonSelected(int componentId)
+            private bool IsComponentButtonSelected(ComponentButtonInfo info)
             {
-                return componentId == AllComponentsButtonId
+                return info.IsAll
                     ? _selectedComponentIds.Count == 0
-                    : _selectedComponentIds.Contains(componentId);
+                    : _selectedComponentIds.Contains(info.ComponentId);
             }
 
             private void ApplyComponentFilter(GameObject gameObject)
@@ -797,7 +796,7 @@ namespace LoogaSoft.Inspector.Editor
 
             private bool MatchesSelection(Component component)
             {
-                return _selectedComponentIds.Count == 0 || component != null && _selectedComponentIds.Contains(component.GetInstanceID());
+                return _selectedComponentIds.Count == 0 || component != null && _selectedComponentIds.Contains(component.GetEntityId());
             }
 
             private bool MatchesSearch(Component component)
@@ -824,15 +823,17 @@ namespace LoogaSoft.Inspector.Editor
 
         private readonly struct ComponentButtonInfo
         {
-            public readonly int ComponentId;
+            public readonly EntityId ComponentId;
+            public readonly bool IsAll;
             public readonly string Label;
             public readonly string FullLabel;
             public readonly Texture Icon;
             public readonly float MinWidth;
 
-            private ComponentButtonInfo(int componentId, string label, string fullLabel, Texture icon, float minWidth)
+            private ComponentButtonInfo(EntityId componentId, bool isAll, string label, string fullLabel, Texture icon, float minWidth)
             {
                 ComponentId = componentId;
+                IsAll = isAll;
                 Label = label;
                 FullLabel = fullLabel;
                 Icon = icon;
@@ -843,18 +844,18 @@ namespace LoogaSoft.Inspector.Editor
             {
                 string label = "All";
                 float minWidth = ComponentLabelWidth(label) + ComponentButtonHorizontalPadding * 2f;
-                return new ComponentButtonInfo(AllComponentsButtonId, label, label, null, minWidth);
+                return new ComponentButtonInfo(EntityId.None, true, label, label, null, minWidth);
             }
 
             public static ComponentButtonInfo From(Component component)
             {
-                int componentId = component != null ? component.GetInstanceID() : 0;
+                EntityId componentId = component != null ? component.GetEntityId() : EntityId.None;
                 string fullLabel = ComponentName(component);
                 string label = fullLabel;
                 Texture icon = component != null ? EditorGUIUtility.ObjectContent(component, component.GetType()).image : null;
                 float iconWidth = icon != null ? ComponentIconSize + ComponentIconTextGap : 0f;
                 float minWidth = ComponentLabelWidth(label) + iconWidth + ComponentButtonHorizontalPadding * 2f;
-                return new ComponentButtonInfo(componentId, label, fullLabel, icon, minWidth);
+                return new ComponentButtonInfo(componentId, false, label, fullLabel, icon, minWidth);
             }
         }
     }

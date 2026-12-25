@@ -20,10 +20,10 @@ namespace LoogaSoft.PrefabBrowser.Editor
         private const double PreviewPollInterval = 0.2d;
 
         private readonly List<PrefabData> _displayedPrefabs = new();
-        private readonly List<int> _finishedThumbnailIds = new();
+        private readonly List<EntityId> _finishedThumbnailIds = new();
         private readonly List<PrefabData> _filteredPrefabs = new();
-        private readonly HashSet<int> _pendingThumbnailIds = new();
-        private readonly Dictionary<int, Texture2D> _prefabThumbnails = new();
+        private readonly HashSet<EntityId> _pendingThumbnailIds = new();
+        private readonly Dictionary<EntityId, Texture2D> _prefabThumbnails = new();
         private readonly List<RowData> _rows = new();
         private readonly List<PrefabData> _selectedPrefabs = new();
 
@@ -387,7 +387,7 @@ namespace LoogaSoft.PrefabBrowser.Editor
             if (prefab == null)
                 return null;
 
-            int id = prefab.GetInstanceID();
+            EntityId id = prefab.GetEntityId();
             if (_prefabThumbnails.TryGetValue(id, out Texture2D cached) && cached != null)
                 return cached;
 
@@ -418,13 +418,13 @@ namespace LoogaSoft.PrefabBrowser.Editor
 
             _nextPreviewPollTime = EditorApplication.timeSinceStartup + PreviewPollInterval;
             _finishedThumbnailIds.Clear();
-            foreach (int id in _pendingThumbnailIds)
+            foreach (EntityId id in _pendingThumbnailIds)
             {
                 if (!AssetPreview.IsLoadingAssetPreview(id))
                     _finishedThumbnailIds.Add(id);
             }
 
-            foreach (int id in _finishedThumbnailIds)
+            foreach (EntityId id in _finishedThumbnailIds)
                 _pendingThumbnailIds.Remove(id);
 
             _prefabGrid?.RefreshItems();

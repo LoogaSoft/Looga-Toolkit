@@ -94,7 +94,7 @@ namespace LoogaSoft.Inspector.Editor
             AnimatorControllerParameterType type = parameter.filterByParameterType
                 ? parameter.parameterType
                 : AnimatorControllerParameterType.Trigger;
-            string cacheKey = $"animator.parameters:{controller.GetInstanceID()}:{filter}:{type}";
+            string cacheKey = $"animator.parameters:{controller.GetEntityId()}:{filter}:{type}";
             List<string> names = LoogaDrawerOptionCache.GetOrCreate(cacheKey, () =>
             {
                 AnimatorControllerParameter[] values = LoogaInspectorQueryUtility.FilterAnimatorParameters(

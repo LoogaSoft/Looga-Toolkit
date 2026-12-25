@@ -441,7 +441,11 @@ namespace LoogaSoft.Inspector.Editor
                 SerializedPropertyType.Float => (element.propertyType, element.doubleValue),
                 SerializedPropertyType.String => (element.propertyType, element.stringValue),
                 SerializedPropertyType.Color => (element.propertyType, element.colorValue),
+#if UNITY_6000_7_OR_NEWER
+                SerializedPropertyType.ObjectReference => (element.propertyType, element.objectReferenceEntityIdValue),
+#else
                 SerializedPropertyType.ObjectReference => (element.propertyType, element.objectReferenceInstanceIDValue),
+#endif
                 SerializedPropertyType.LayerMask => (element.propertyType, element.intValue),
                 SerializedPropertyType.Enum => (element.propertyType, element.intValue),
                 SerializedPropertyType.Vector2 => (element.propertyType, element.vector2Value),

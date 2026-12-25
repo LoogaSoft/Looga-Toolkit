@@ -1,3 +1,4 @@
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -16,41 +17,30 @@ namespace LoogaSoft.Toolkit.TransformAuthoring
         }
 
         private const string WorldSpaceSessionKey = "LoogaSoft.TransformAuthoring.WorldSpace";
-        private const string CopyIconPath =
-            "Packages/com.loogasoft.loogatoolkit/Editor/Inspector/Icons/Remix/copy.png";
-        private const string PasteIconPath =
-            "Packages/com.loogasoft.loogatoolkit/Editor/Inspector/Icons/Remix/clipboard-paste.png";
-        private const string ResetIconPath =
-            "Packages/com.loogasoft.loogatoolkit/Editor/Inspector/Icons/Remix/refresh-line.png";
         private const float ActionButtonSize = 18f;
-        private const float ActionButtonGap = 1f;
         private const float FieldActionGap = 3f;
-        private const float ActionIconSize = 12f;
+        private const float ActionIconSize = 8f;
 
         private static readonly string[] SpaceOptions = { "Local", "World" };
         private static readonly Color XAxisColor = new(0.95f, 0.3f, 0.3f);
         private static readonly Color YAxisColor = new(0.35f, 0.85f, 0.4f);
         private static readonly Color ZAxisColor = new(0.3f, 0.65f, 1f);
 
+        private static readonly System.Action<GenericMenu, Rect, bool> ToggleDropDown = CreateToggleDropDown();
+
         private static GUIStyle _xLabelStyle;
         private static GUIStyle _yLabelStyle;
         private static GUIStyle _zLabelStyle;
 
-        private Texture2D _copyIcon;
-        private Texture2D _pasteIcon;
-        private Texture2D _resetIcon;
         private bool _worldSpace;
 
         private void OnEnable()
         {
             _worldSpace = SessionState.GetBool(WorldSpaceSessionKey, false);
-            EnsureIconsLoaded();
         }
 
         public override void OnInspectorGUI()
         {
-            EnsureIconsLoaded();
-
             Transform first = GetFirstTransform();
             if (first == null)
                 return;
@@ -60,13 +50,6 @@ namespace LoogaSoft.Toolkit.TransformAuthoring
             DrawTransformRow("Rotation", TransformProperty.Rotation, first);
             DrawTransformRow("Scale", TransformProperty.Scale, first);
             DrawSizeRow(first);
-        }
-
-        private void EnsureIconsLoaded()
-        {
-            _copyIcon ??= AssetDatabase.LoadAssetAtPath<Texture2D>(CopyIconPath);
-            _pasteIcon ??= AssetDatabase.LoadAssetAtPath<Texture2D>(PasteIconPath);
-            _resetIcon ??= AssetDatabase.LoadAssetAtPath<Texture2D>(ResetIconPath);
         }
 
         private void OnSceneGUI()
@@ -105,9 +88,8 @@ namespace LoogaSoft.Toolkit.TransformAuthoring
         private void DrawTransformRow(string label, TransformProperty property, Transform first)
         {
             Rect rowRect = EditorGUILayout.GetControlRect();
-            float actionsWidth = (ActionButtonSize * 3f) + (ActionButtonGap * 2f);
             Rect fieldRect = rowRect;
-            fieldRect.width -= actionsWidth + FieldActionGap;
+            fieldRect.width -= ActionButtonSize + FieldActionGap;
 
             Vector3 currentValue = ReadValue(first, property);
             EditorGUI.showMixedValue = HasMixedValue(currentValue, property);
@@ -125,11 +107,7 @@ namespace LoogaSoft.Toolkit.TransformAuthoring
                 ActionButtonSize,
                 ActionButtonSize);
 
-            DrawCopyButton(buttonRect, currentValue, label);
-            buttonRect.x += ActionButtonSize + ActionButtonGap;
-            DrawPasteButton(buttonRect, property, label);
-            buttonRect.x += ActionButtonSize + ActionButtonGap;
-            DrawResetButton(buttonRect, property, label);
+            DrawActionMenuButton(buttonRect, property, currentValue, label);
         }
 
         private void DrawSizeRow(Transform first)
@@ -166,42 +144,91 @@ namespace LoogaSoft.Toolkit.TransformAuthoring
             }
         }
 
-        private void DrawCopyButton(Rect rect, Vector3 value, string label)
+        private void DrawActionMenuButton(Rect rect, TransformProperty property, Vector3 currentValue, string label)
         {
-            if (DrawActionButton(rect, _copyIcon, $"Copy {label}"))
-                TransformVectorClipboard.Copy(value);
+            GUIContent content = new(string.Empty, $"Copy, paste, or reset {label}");
+            if (EditorGUI.DropdownButton(rect, content, FocusType.Passive, EditorStyles.miniButton))
+                ToggleDropDown(CreateActionMenu(property, currentValue, label), rect, true);
+
+            if (Event.current.type == EventType.Repaint)
+                DrawActionIcon(rect);
         }
 
-        private void DrawPasteButton(Rect rect, TransformProperty property, string label)
+        // Unity closes the menu on a second button click only through this internal DropDown overload.
+        // If a Unity version does not have the overload, the button uses the public DropDown method.
+        private static System.Action<GenericMenu, Rect, bool> CreateToggleDropDown()
         {
-            bool canPaste = TransformVectorClipboard.TryRead(out Vector3 value);
-            using (new EditorGUI.DisabledScope(!canPaste))
+            MethodInfo method = typeof(GenericMenu).GetMethod(
+                nameof(GenericMenu.DropDown),
+                BindingFlags.Instance | BindingFlags.NonPublic,
+                null,
+                new[] { typeof(Rect), typeof(bool) },
+                null);
+            if (method == null)
+                return (menu, rect, _) => menu.DropDown(rect);
+
+            return (System.Action<GenericMenu, Rect, bool>)method.CreateDelegate(
+                typeof(System.Action<GenericMenu, Rect, bool>));
+        }
+
+        private GenericMenu CreateActionMenu(TransformProperty property, Vector3 currentValue, string label)
+        {
+            GenericMenu menu = new();
+            menu.AddItem(new GUIContent("Copy"), false, () => TransformVectorClipboard.Copy(currentValue));
+
+            GUIContent pasteContent = new("Paste");
+            if (TransformVectorClipboard.TryRead(out Vector3 pasteValue))
             {
-                if (DrawActionButton(rect, _pasteIcon, $"Paste {label}"))
-                    ApplyValue(property, value, $"Paste Transform {label}");
+                menu.AddItem(
+                    pasteContent,
+                    false,
+                    () => ApplyValue(property, pasteValue, $"Paste Transform {label}"));
             }
-        }
+            else
+            {
+                menu.AddDisabledItem(pasteContent);
+            }
 
-        private void DrawResetButton(Rect rect, TransformProperty property, string label)
-        {
             Vector3 resetValue = property == TransformProperty.Scale ? Vector3.one : Vector3.zero;
-            if (DrawActionButton(rect, _resetIcon, $"Reset {label}"))
-                ApplyValue(property, resetValue, $"Reset Transform {label}");
+            menu.AddItem(
+                new GUIContent("Reset"),
+                false,
+                () => ApplyValue(property, resetValue, $"Reset Transform {label}"));
+            return menu;
         }
 
-        private static bool DrawActionButton(Rect rect, Texture icon, string tooltip)
+        // Draw one row for each screen pixel so the triangle stays sharp at all display scales.
+        private static void DrawActionIcon(Rect buttonRect)
         {
-            bool clicked = GUI.Button(rect, new GUIContent(string.Empty, tooltip), EditorStyles.miniButton);
-            if (Event.current.type != EventType.Repaint || icon == null)
-                return clicked;
+            float pixelSize = 1f / EditorGUIUtility.pixelsPerPoint;
+            int rowCount = Mathf.RoundToInt(ActionIconSize * 0.5f / pixelSize);
+            int columnCount = rowCount * 2;
+            float iconWidth = columnCount * pixelSize;
+            float iconHeight = rowCount * pixelSize;
+            Rect iconRect = GUIUtility.AlignRectToDevice(new Rect(
+                buttonRect.center.x - (iconWidth * 0.5f),
+                buttonRect.center.y - (iconHeight * 0.5f),
+                iconWidth,
+                iconHeight));
 
-            Rect iconRect = new(
-                rect.x + Mathf.Floor((rect.width - ActionIconSize) * 0.5f),
-                rect.y + Mathf.Floor((rect.height - ActionIconSize) * 0.5f),
-                ActionIconSize,
-                ActionIconSize);
-            GUI.DrawTexture(iconRect, icon, ScaleMode.ScaleToFit, true);
-            return clicked;
+            Color color = EditorStyles.miniButton.normal.textColor;
+            if (!GUI.enabled)
+                color.a *= 0.5f;
+
+            // Each sloped edge covers half of its pixels.
+            Color edgeColor = color;
+            edgeColor.a *= 0.5f;
+
+            for (int row = 0; row < rowCount; row++)
+            {
+                float leftX = iconRect.x + (row * pixelSize);
+                float rightX = iconRect.x + ((columnCount - row - 1) * pixelSize);
+                float y = iconRect.y + (row * pixelSize);
+                float solidX = leftX + pixelSize;
+                EditorGUI.DrawRect(new Rect(leftX, y, pixelSize, pixelSize), edgeColor);
+                EditorGUI.DrawRect(new Rect(solidX, y, rightX - solidX, pixelSize), color);
+                EditorGUI.DrawRect(new Rect(rightX, y, pixelSize, pixelSize), edgeColor);
+            }
         }
 
         private Vector3 ReadValue(Transform transform, TransformProperty property)
@@ -263,6 +290,7 @@ namespace LoogaSoft.Toolkit.TransformAuthoring
                 EditorUtility.SetDirty(transform);
             }
 
+            Repaint();
             SceneView.RepaintAll();
         }
 

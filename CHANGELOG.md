@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Transform inspector: one arrow button for each row opens a Copy, Paste, and Reset menu. It replaces the three row
+  buttons, so the value fields are wider.
+- The add-window button in the dock tabs stays to the left of Unity's tab scroll arrow when the tabs do not fit.
 - `LoogaActivity.RegisterWork`: a source that also returns true while its work waits to start or runs.
   `LoogaActivity.LoadSettled` is raised once after each script load, at the second read in a row without pending work
   (not during compilation or asset imports). New `PendingWork` and `IsLoadSettled`.

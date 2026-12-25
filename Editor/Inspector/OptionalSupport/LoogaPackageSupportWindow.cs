@@ -814,7 +814,7 @@ namespace LoogaSoft.Inspector.Editor
             public static IEnumerable<OptionalSupportProvider> Discover()
             {
                 List<OptionalSupportProvider> providers = new();
-                foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+                foreach (Assembly assembly in LoogaInspectorOptionalSupportUtility.LoadedAssemblies())
                 {
                     foreach (Type type in GetLoadableTypes(assembly))
                     {

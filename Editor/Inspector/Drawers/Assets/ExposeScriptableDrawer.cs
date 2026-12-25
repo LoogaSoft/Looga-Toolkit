@@ -266,7 +266,7 @@ namespace LoogaSoft.Inspector.Editor
         private static string GetExpansionTouchedKey(SerializedProperty property)
         {
             UnityEngine.Object targetObject = property.serializedObject.targetObject;
-            int targetId = targetObject != null ? targetObject.GetInstanceID() : 0;
+            EntityId targetId = targetObject != null ? targetObject.GetEntityId() : EntityId.None;
             return $"{targetId}_{property.propertyPath}_ExposeScriptableTouched";
         }
 

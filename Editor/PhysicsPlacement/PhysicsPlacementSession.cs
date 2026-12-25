@@ -10,6 +10,16 @@ namespace LoogaSoft.Toolkit.PhysicsPlacement
     [InitializeOnLoad]
     internal static class PhysicsPlacementSession
     {
+        // The active objects of a type in the open scenes. Unity 6.7 deprecates the sort mode of FindObjectsByType.
+        private static T[] FindActive<T>() where T : UnityEngine.Object
+        {
+#if UNITY_6000_7_OR_NEWER
+            return UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Exclude);
+#else
+            return UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+#endif
+        }
+
         private const int RequiredSettledSteps = 12;
 
         private static readonly List<TransformSnapshot> TransformSnapshots = new();
@@ -351,9 +361,7 @@ namespace LoogaSoft.Toolkit.PhysicsPlacement
             SimulatedBodies.Clear();
             HashSet<Rigidbody> captured = new();
 
-            Rigidbody[] sceneBodies = UnityEngine.Object.FindObjectsByType<Rigidbody>(
-                FindObjectsInactive.Exclude,
-                FindObjectsSortMode.None);
+            Rigidbody[] sceneBodies = FindActive<Rigidbody>();
             for (int index = 0; index < sceneBodies.Length; index++)
             {
                 Rigidbody body = sceneBodies[index];
@@ -465,9 +473,7 @@ namespace LoogaSoft.Toolkit.PhysicsPlacement
         {
             Bounds selectionBounds = CalculateSelectionBounds();
             selectionBounds.Expand(preferences.EnvironmentRange * 2f);
-            Renderer[] renderers = UnityEngine.Object.FindObjectsByType<Renderer>(
-                FindObjectsInactive.Exclude,
-                FindObjectsSortMode.None);
+            Renderer[] renderers = FindActive<Renderer>();
 
             for (int index = 0; index < renderers.Length; index++)
             {

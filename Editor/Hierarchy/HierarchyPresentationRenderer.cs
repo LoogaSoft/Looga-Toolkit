@@ -15,7 +15,7 @@ namespace LoogaSoft.Hierarchy.Editor
         private const float LabelSpacing = 2f;
 
         private static readonly GUIContent RowNameContent = new();
-        private static readonly Dictionary<int, TruncatedNameEntry> TruncatedNames = new();
+        private static readonly Dictionary<EntityId, TruncatedNameEntry> TruncatedNames = new();
 
         private static GUIStyle _foldoutStyle;
         private static GUIStyle _lineStyle;
@@ -384,7 +384,7 @@ namespace LoogaSoft.Hierarchy.Editor
             GUIStyle labelStyle,
             float availableWidth)
         {
-            int instanceId = gameObject.GetInstanceID();
+            EntityId instanceId = gameObject.GetEntityId();
             string fullName = gameObject.name;
             int widthInPixels = Mathf.RoundToInt(
                 availableWidth * EditorGUIUtility.pixelsPerPoint);

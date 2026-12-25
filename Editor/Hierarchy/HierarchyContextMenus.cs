@@ -14,10 +14,10 @@ namespace LoogaSoft.Hierarchy.Editor
                 return;
             }
 
-            int[] targetIds = new int[editableTargets.Length];
+            EntityId[] targetIds = new EntityId[editableTargets.Length];
             for (int index = 0; index < editableTargets.Length; index++)
             {
-                targetIds[index] = editableTargets[index].GetInstanceID();
+                targetIds[index] = editableTargets[index].GetEntityId();
             }
 
             EditorApplication.delayCall += () =>
@@ -85,7 +85,7 @@ namespace LoogaSoft.Hierarchy.Editor
         private static List<GameObject> CollectDescendants(GameObject[] targets)
         {
             List<GameObject> descendants = new();
-            HashSet<int> seen = new();
+            HashSet<EntityId> seen = new();
             GameObject[] editableTargets = GetEditableTargets(targets);
 
             for (int index = 0; index < editableTargets.Length; index++)
@@ -99,12 +99,12 @@ namespace LoogaSoft.Hierarchy.Editor
         private static void CollectDescendants(
             Transform parent,
             List<GameObject> results,
-            HashSet<int> seen)
+            HashSet<EntityId> seen)
         {
             for (int index = 0; index < parent.childCount; index++)
             {
                 Transform child = parent.GetChild(index);
-                if (seen.Add(child.gameObject.GetInstanceID()))
+                if (seen.Add(child.gameObject.GetEntityId()))
                 {
                     results.Add(child.gameObject);
                 }
@@ -185,10 +185,10 @@ namespace LoogaSoft.Hierarchy.Editor
 
             private static HierarchyContextMenuWindow _activeWindow;
 
-            private int[] _targetIds = System.Array.Empty<int>();
+            private EntityId[] _targetIds = System.Array.Empty<EntityId>();
             private GUIStyle _itemStyle;
 
-            internal static void Open(int[] targetIds, Vector2 screenPosition)
+            internal static void Open(EntityId[] targetIds, Vector2 screenPosition)
             {
                 if (targetIds == null || targetIds.Length == 0)
                 {
@@ -293,7 +293,7 @@ namespace LoogaSoft.Hierarchy.Editor
                 for (int index = 0; index < _targetIds.Length; index++)
                 {
 #pragma warning disable CS0618
-                    GameObject target = EditorUtility.InstanceIDToObject(_targetIds[index]) as GameObject;
+                    GameObject target = EditorUtility.EntityIdToObject(_targetIds[index]) as GameObject;
 #pragma warning restore CS0618
                     if (target != null)
                     {

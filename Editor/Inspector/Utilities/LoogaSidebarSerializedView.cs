@@ -22,7 +22,7 @@ namespace LoogaSoft.Inspector.Editor
         private Vector2 _contentScroll;
         private float _navigationWidth = LoogaSidebarGUI.DefaultWidth;
         private string _selectedPageId = string.Empty;
-        private int _rootInstanceId;
+        private EntityId _rootInstanceId;
         private UnityEditor.Editor _pageEditor;
         private Object _pageEditorTarget;
 
@@ -139,7 +139,7 @@ namespace LoogaSoft.Inspector.Editor
             _serializedObjectCache.Clear();
             _expandedSections.Clear();
             _selectedPageId = string.Empty;
-            _rootInstanceId = 0;
+            _rootInstanceId = EntityId.None;
         }
 
         public static bool Supports(Type type)
@@ -240,7 +240,7 @@ namespace LoogaSoft.Inspector.Editor
 
         private void EnsureRootState(Object root, IReadOnlyList<Section> sections)
         {
-            int instanceId = root.GetInstanceID();
+            EntityId instanceId = root.GetEntityId();
             if (_rootInstanceId == instanceId)
                 return;
 

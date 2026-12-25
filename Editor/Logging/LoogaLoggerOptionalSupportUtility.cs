@@ -9,6 +9,17 @@ namespace LoogaSoft.Logging.Editor
 {
     internal static class LoogaLoggerOptionalSupportUtility
     {
+        // The loaded assemblies. Unity 6.7 warns that AppDomain.GetAssemblies can also return unloaded assemblies, and
+        // gives CurrentAssemblies for this.
+        internal static IEnumerable<System.Reflection.Assembly> LoadedAssemblies()
+        {
+#if UNITY_6000_7_OR_NEWER
+            return UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies();
+#else
+            return AppDomain.CurrentDomain.GetAssemblies();
+#endif
+        }
+
         public static bool AllAssembliesAreAvailable(IReadOnlyList<string> assemblyNames, out string missingAssemblies)
         {
             string[] missing = assemblyNames
@@ -48,7 +59,7 @@ namespace LoogaSoft.Logging.Editor
             if (CompilationPipeline.GetAssemblies().Any(assembly => assembly.name == assemblyName))
                 return true;
 
-            if (AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == assemblyName))
+            if (LoadedAssemblies().Any(assembly => assembly.GetName().Name == assemblyName))
                 return true;
 
             return AssetDatabase.FindAssets($"{assemblyName} t:AssemblyDefinitionAsset").Length > 0;

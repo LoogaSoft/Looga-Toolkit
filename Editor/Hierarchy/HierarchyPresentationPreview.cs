@@ -6,15 +6,15 @@ namespace LoogaSoft.Hierarchy.Editor
 {
     internal static class HierarchyPresentationPreview
     {
-        private static readonly HashSet<int> TargetIds = new();
-        private static readonly Dictionary<int, Texture2D> OriginalIcons = new();
+        private static readonly HashSet<EntityId> TargetIds = new();
+        private static readonly Dictionary<EntityId, Texture2D> OriginalIcons = new();
 
         private static PreviewKind _kind;
         private static bool _hasValue;
         private static Color _color;
         private static string _iconName;
 
-        internal static void Begin(IReadOnlyList<int> targetIds)
+        internal static void Begin(IReadOnlyList<EntityId> targetIds)
         {
             RestoreOriginalIcons();
             TargetIds.Clear();
@@ -22,7 +22,7 @@ namespace LoogaSoft.Hierarchy.Editor
 
             for (int index = 0; index < targetIds.Count; index++)
             {
-                int targetId = targetIds[index];
+                EntityId targetId = targetIds[index];
                 TargetIds.Add(targetId);
 
                 GameObject target = ResolveTarget(targetId);
@@ -79,7 +79,7 @@ namespace LoogaSoft.Hierarchy.Editor
                 ? HierarchyIconCatalog.GetTexture(iconName) as Texture2D
                 : null;
 
-            foreach (int targetId in TargetIds)
+            foreach (EntityId targetId in TargetIds)
             {
                 OriginalIcons[targetId] = icon;
             }
@@ -125,7 +125,7 @@ namespace LoogaSoft.Hierarchy.Editor
             out bool hasColor,
             out Color color)
         {
-            bool applies = _kind == PreviewKind.Color && TargetIds.Contains(gameObject.GetInstanceID());
+            bool applies = _kind == PreviewKind.Color && TargetIds.Contains(gameObject.GetEntityId());
             hasColor = applies && _hasValue;
             color = _color;
             return applies;
@@ -133,7 +133,7 @@ namespace LoogaSoft.Hierarchy.Editor
 
         internal static bool IsPreviewingIcon(GameObject gameObject)
         {
-            return _kind == PreviewKind.Icon && TargetIds.Contains(gameObject.GetInstanceID());
+            return _kind == PreviewKind.Icon && TargetIds.Contains(gameObject.GetEntityId());
         }
 
         internal static bool TryGetIcon(
@@ -142,7 +142,7 @@ namespace LoogaSoft.Hierarchy.Editor
             out string iconName)
         {
             bool applies = _kind == PreviewKind.Icon &&
-                TargetIds.Contains(gameObject.GetInstanceID());
+                TargetIds.Contains(gameObject.GetEntityId());
             hasIcon = applies && _hasValue;
             iconName = applies ? _iconName : string.Empty;
             return applies;
@@ -150,7 +150,7 @@ namespace LoogaSoft.Hierarchy.Editor
 
         private static void ApplyNativeIcon(Texture2D icon)
         {
-            foreach (int targetId in TargetIds)
+            foreach (EntityId targetId in TargetIds)
             {
                 GameObject target = ResolveTarget(targetId);
                 if (target != null && EditorGUIUtility.GetIconForObject(target) != icon)
@@ -165,7 +165,7 @@ namespace LoogaSoft.Hierarchy.Editor
 
         private static void RestoreOriginalIcons()
         {
-            foreach (KeyValuePair<int, Texture2D> entry in OriginalIcons)
+            foreach (KeyValuePair<EntityId, Texture2D> entry in OriginalIcons)
             {
                 GameObject target = ResolveTarget(entry.Key);
                 if (target != null && EditorGUIUtility.GetIconForObject(target) != entry.Value)
@@ -177,10 +177,10 @@ namespace LoogaSoft.Hierarchy.Editor
             EditorApplication.DirtyHierarchyWindowSorting();
         }
 
-        private static GameObject ResolveTarget(int instanceId)
+        private static GameObject ResolveTarget(EntityId instanceId)
         {
 #pragma warning disable CS0618
-            return EditorUtility.InstanceIDToObject(instanceId) as GameObject;
+            return EditorUtility.EntityIdToObject(instanceId) as GameObject;
 #pragma warning restore CS0618
         }
 

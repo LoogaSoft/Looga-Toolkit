@@ -108,7 +108,7 @@ namespace LoogaSoft.Inspector.Editor
             return valueProperty.propertyType switch
             {
                 SerializedPropertyType.ObjectReference => valueProperty.objectReferenceValue != null
-                    ? valueProperty.objectReferenceValue.GetInstanceID().ToString()
+                    ? valueProperty.objectReferenceValue.GetEntityId().ToString()
                     : null,
                 SerializedPropertyType.String => valueProperty.stringValue,
                 SerializedPropertyType.Integer => valueProperty.intValue.ToString(),

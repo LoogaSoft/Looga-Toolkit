@@ -105,7 +105,7 @@ namespace LoogaSoft.Inspector.Editor
                     for (int i = 0; i < current.arraySize; i++)
                     {
                         UnityEngine.Object value = current.GetArrayElementAtIndex(i).objectReferenceValue;
-                        signature = signature * 397 ^ (value != null ? value.GetInstanceID() : 0);
+                        signature = signature * 397 ^ (value != null ? value.GetEntityId().GetHashCode() : 0);
                     }
 
                     return signature;
@@ -519,7 +519,7 @@ namespace LoogaSoft.Inspector.Editor
 
         private static string GetEditingKey(ScriptableObject definition)
         {
-            return $"LoogaCatalog_Edit_{definition.GetInstanceID()}";
+            return $"LoogaCatalog_Edit_{definition.GetEntityId()}";
         }
 
         private static void RenameEntry(SerializedProperty property, ScriptableObject definition, LoogaCatalogAttribute catalog, string rawName)
@@ -714,7 +714,7 @@ namespace LoogaSoft.Inspector.Editor
             UnityEngine.Object owner = property.serializedObject.targetObject;
             SessionState.SetString(ActiveAddingKey, addingKey);
             SessionState.SetString(ActivePendingNameKey, nameKey);
-            SessionState.SetInt(ActiveOwnerKey, owner != null ? owner.GetInstanceID() : 0);
+            SessionState.SetString(ActiveOwnerKey, owner != null ? owner.GetEntityId().ToString() : string.Empty);
         }
 
         private static void CancelPendingAdd(string addingKey, string nameKey)
@@ -723,7 +723,7 @@ namespace LoogaSoft.Inspector.Editor
             SessionState.EraseString(nameKey);
             SessionState.EraseString(ActiveAddingKey);
             SessionState.EraseString(ActivePendingNameKey);
-            SessionState.EraseInt(ActiveOwnerKey);
+            SessionState.EraseString(ActiveOwnerKey);
             GUI.FocusControl(null);
         }
 
@@ -733,9 +733,9 @@ namespace LoogaSoft.Inspector.Editor
             if (string.IsNullOrEmpty(addingKey))
                 return;
 
-            int ownerId = SessionState.GetInt(ActiveOwnerKey, 0);
+            string ownerId = SessionState.GetString(ActiveOwnerKey, string.Empty);
             UnityEngine.Object selected = Selection.activeObject;
-            if (selected != null && selected.GetInstanceID() == ownerId)
+            if (selected != null && selected.GetEntityId().ToString() == ownerId)
                 return;
 
             string nameKey = SessionState.GetString(ActivePendingNameKey, string.Empty);
@@ -745,7 +745,7 @@ namespace LoogaSoft.Inspector.Editor
 
             SessionState.EraseString(ActiveAddingKey);
             SessionState.EraseString(ActivePendingNameKey);
-            SessionState.EraseInt(ActiveOwnerKey);
+            SessionState.EraseString(ActiveOwnerKey);
         }
 
         private static void AddEntry(SerializedProperty property, LoogaCatalogAttribute catalog, Type entryType, string requestedName)
@@ -784,14 +784,14 @@ namespace LoogaSoft.Inspector.Editor
         private static string GetPendingNameKey(SerializedProperty property, Type entryType)
         {
             UnityEngine.Object owner = property.serializedObject.targetObject;
-            int ownerId = owner != null ? owner.GetInstanceID() : 0;
+            EntityId ownerId = owner != null ? owner.GetEntityId() : EntityId.None;
             return $"LoogaCatalog_PendingName_{ownerId}_{property.propertyPath}_{entryType.FullName}";
         }
 
         private static string GetAddingKey(SerializedProperty property, Type entryType)
         {
             UnityEngine.Object owner = property.serializedObject.targetObject;
-            int ownerId = owner != null ? owner.GetInstanceID() : 0;
+            EntityId ownerId = owner != null ? owner.GetEntityId() : EntityId.None;
             return $"LoogaCatalog_Adding_{ownerId}_{property.propertyPath}_{entryType.FullName}";
         }
 

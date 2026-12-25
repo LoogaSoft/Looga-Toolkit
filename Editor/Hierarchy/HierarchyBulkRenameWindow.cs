@@ -26,10 +26,10 @@ namespace LoogaSoft.Hierarchy.Editor
         };
 
         [SerializeField]
-        private int[] _selectionIds = Array.Empty<int>();
+        private EntityId[] _selectionIds = Array.Empty<EntityId>();
 
         [SerializeField]
-        private int[] _targetIds = Array.Empty<int>();
+        private EntityId[] _targetIds = Array.Empty<EntityId>();
 
         [SerializeField]
         private bool _includeDescendants;
@@ -280,13 +280,13 @@ namespace LoogaSoft.Hierarchy.Editor
 
         private void CaptureSelection(GameObject[] selection)
         {
-            List<int> selectionIds = new(selection.Length);
+            List<EntityId> selectionIds = new(selection.Length);
             for (int index = 0; index < selection.Length; index++)
             {
                 GameObject gameObject = selection[index];
                 if (gameObject != null)
                 {
-                    selectionIds.Add(gameObject.GetInstanceID());
+                    selectionIds.Add(gameObject.GetEntityId());
                 }
             }
 
@@ -298,7 +298,7 @@ namespace LoogaSoft.Hierarchy.Editor
         {
             List<GameObject> selection = ResolveObjects(_selectionIds);
             List<GameObject> targets = new();
-            HashSet<int> included = new();
+            HashSet<EntityId> included = new();
 
             for (int index = 0; index < selection.Count; index++)
             {
@@ -314,7 +314,7 @@ namespace LoogaSoft.Hierarchy.Editor
             Repaint();
         }
 
-        private static void AddDescendants(Transform parent, List<GameObject> targets, HashSet<int> included)
+        private static void AddDescendants(Transform parent, List<GameObject> targets, HashSet<EntityId> included)
         {
             for (int index = 0; index < parent.childCount; index++)
             {
@@ -324,21 +324,21 @@ namespace LoogaSoft.Hierarchy.Editor
             }
         }
 
-        private static void AddTarget(GameObject gameObject, List<GameObject> targets, HashSet<int> included)
+        private static void AddTarget(GameObject gameObject, List<GameObject> targets, HashSet<EntityId> included)
         {
-            if (gameObject != null && included.Add(gameObject.GetInstanceID()))
+            if (gameObject != null && included.Add(gameObject.GetEntityId()))
             {
                 targets.Add(gameObject);
             }
         }
 
-        private static List<GameObject> ResolveObjects(int[] instanceIds)
+        private static List<GameObject> ResolveObjects(EntityId[] instanceIds)
         {
             List<GameObject> objects = new(instanceIds.Length);
             for (int index = 0; index < instanceIds.Length; index++)
             {
 #pragma warning disable CS0618
-                GameObject gameObject = EditorUtility.InstanceIDToObject(instanceIds[index]) as GameObject;
+                GameObject gameObject = EditorUtility.EntityIdToObject(instanceIds[index]) as GameObject;
 #pragma warning restore CS0618
                 if (gameObject != null)
                 {
@@ -349,12 +349,12 @@ namespace LoogaSoft.Hierarchy.Editor
             return objects;
         }
 
-        private static int[] GetInstanceIds(List<GameObject> gameObjects)
+        private static EntityId[] GetInstanceIds(List<GameObject> gameObjects)
         {
-            int[] instanceIds = new int[gameObjects.Count];
+            EntityId[] instanceIds = new EntityId[gameObjects.Count];
             for (int index = 0; index < gameObjects.Count; index++)
             {
-                instanceIds[index] = gameObjects[index].GetInstanceID();
+                instanceIds[index] = gameObjects[index].GetEntityId();
             }
 
             return instanceIds;

@@ -39,13 +39,13 @@ namespace LoogaSoft.Inspector.Editor
         private static readonly Type InspectorWindowType = typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.InspectorWindow");
         private static readonly FieldInfo AllInspectorsField = InspectorWindowType?.GetField("m_AllInspectors", BindingFlags.NonPublic | BindingFlags.Static);
         private static readonly List<VisualElement> ScratchElements = new();
-        private static readonly Dictionary<int, HeaderCandidate> CandidateByComponent = new();
+        private static readonly Dictionary<EntityId, HeaderCandidate> CandidateByComponent = new();
         private static readonly Dictionary<Type, MemberInfo[]> EditorMembersByElementType = new();
         private static Object _copyIcon;
         private static Object _pasteIcon;
         private static Texture2D _generatedPasteIcon;
         private static Texture2D _checkIcon;
-        private static int _copySuccessComponentId;
+        private static EntityId _copySuccessComponentId;
         private static double _copySuccessUntil;
         private static double _nextRefreshTime;
         private static bool _refreshRequested = true;
@@ -189,7 +189,7 @@ namespace LoogaSoft.Inspector.Editor
                 return;
 
             double now = EditorApplication.timeSinceStartup;
-            bool copyFeedbackActive = _copySuccessComponentId != 0 && now < _copySuccessUntil;
+            bool copyFeedbackActive = _copySuccessComponentId != EntityId.None && now < _copySuccessUntil;
             if (!_refreshRequested && now < _nextRefreshTime)
                 return;
 
@@ -233,7 +233,7 @@ namespace LoogaSoft.Inspector.Editor
                         || !LoogaInspectorTargetUtility.AreMutable(editor.targets))
                         continue;
 
-                    int instanceId = component.GetInstanceID();
+                    EntityId instanceId = component.GetEntityId();
                     HeaderCandidate candidate = new(element, component, editor.targets, HeaderY(element), IsPreferredEditorElement(element));
                     if (!CandidateByComponent.TryGetValue(instanceId, out HeaderCandidate current) || IsBetterCandidate(candidate, current))
                         CandidateByComponent[instanceId] = candidate;
@@ -381,8 +381,8 @@ namespace LoogaSoft.Inspector.Editor
             VisualElement existingContainer = editorElement.Q<VisualElement>(name: ButtonContainerName);
             if (existingContainer != null)
             {
-                int componentId = component.GetInstanceID();
-                if (existingContainer.userData is int existingComponentId && existingComponentId == componentId)
+                EntityId componentId = component.GetEntityId();
+                if (existingContainer.userData is EntityId existingComponentId && existingComponentId == componentId)
                 {
                     UpdateCopyButton(existingContainer, component);
                     UpdatePasteButton(existingContainer, targets);
@@ -396,7 +396,7 @@ namespace LoogaSoft.Inspector.Editor
             {
                 name = ButtonContainerName,
                 pickingMode = PickingMode.Position,
-                userData = component.GetInstanceID()
+                userData = component.GetEntityId()
             };
             container.style.position = Position.Absolute;
             container.style.top = TopOffset;
@@ -515,7 +515,7 @@ namespace LoogaSoft.Inspector.Editor
             if (component == null)
                 return;
 
-            _copySuccessComponentId = component.GetInstanceID();
+            _copySuccessComponentId = component.GetEntityId();
             _copySuccessUntil = EditorApplication.timeSinceStartup + CopySuccessSeconds;
             RequestRefresh();
         }
@@ -527,13 +527,13 @@ namespace LoogaSoft.Inspector.Editor
 
         private static bool IsCopySuccessActive(Component component)
         {
-            if (component == null || component.GetInstanceID() != _copySuccessComponentId)
+            if (component == null || component.GetEntityId() != _copySuccessComponentId)
                 return false;
 
             if (EditorApplication.timeSinceStartup <= _copySuccessUntil)
                 return true;
 
-            _copySuccessComponentId = 0;
+            _copySuccessComponentId = EntityId.None;
             _copySuccessUntil = 0d;
             return false;
         }

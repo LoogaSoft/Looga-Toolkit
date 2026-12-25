@@ -27,7 +27,7 @@ namespace LoogaSoft.Tags.Editor
         private string _editingPropertyPath;
         private string _pendingTagName = string.Empty;
         private Rect _pendingTagScreenRect;
-        private int _editingTargetId;
+        private EntityId _editingTargetId;
         private bool _completeTagScheduled;
         private bool _requestTagNameFocus;
         private bool _tagNameHadFocus;
@@ -453,7 +453,7 @@ namespace LoogaSoft.Tags.Editor
         private void BeginTagCreation(SerializedProperty listProp)
         {
             _editingTarget = listProp.serializedObject.targetObject;
-            _editingTargetId = _editingTarget.GetInstanceID();
+            _editingTargetId = _editingTarget.GetEntityId();
             _editingPropertyPath = listProp.propertyPath;
             _pendingTagName = string.Empty;
             _requestTagNameFocus = true;
@@ -486,7 +486,7 @@ namespace LoogaSoft.Tags.Editor
 
         private void MonitorEditorFocus()
         {
-            if (_editingTargetId == 0)
+            if (_editingTargetId == EntityId.None)
             {
                 EndEditorFocusMonitoring();
                 return;
@@ -498,7 +498,7 @@ namespace LoogaSoft.Tags.Editor
 
         private void OnEditorPointerDown(PointerDownEvent evt)
         {
-            if (_editingTargetId == 0 || evt.button != 0)
+            if (_editingTargetId == EntityId.None || evt.button != 0)
                 return;
 
             EditorWindow clickedWindow = FindMonitoredWindow(evt.currentTarget as VisualElement);
@@ -536,7 +536,7 @@ namespace LoogaSoft.Tags.Editor
         private void CompleteStoredTagCreation()
         {
             _completeTagScheduled = false;
-            if (_editingTargetId == 0)
+            if (_editingTargetId == EntityId.None)
                 return;
 
             if (_editingTarget == null || string.IsNullOrEmpty(_editingPropertyPath))
@@ -636,7 +636,7 @@ namespace LoogaSoft.Tags.Editor
         {
             return listProp != null &&
                    listProp.serializedObject.targetObject != null &&
-                   _editingTargetId == listProp.serializedObject.targetObject.GetInstanceID() &&
+                   _editingTargetId == listProp.serializedObject.targetObject.GetEntityId() &&
                    _editingPropertyPath == listProp.propertyPath;
         }
 
@@ -644,7 +644,7 @@ namespace LoogaSoft.Tags.Editor
         {
             EndEditorFocusMonitoring();
             _editingTarget = null;
-            _editingTargetId = 0;
+            _editingTargetId = EntityId.None;
             _editingPropertyPath = null;
             _pendingTagName = string.Empty;
             _pendingTagScreenRect = default;

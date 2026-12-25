@@ -34,7 +34,7 @@ namespace LoogaSoft.Inspector.Editor
             CopyComponents(source, null);
         }
 
-        public static void CopyComponents(GameObject source, ICollection<int> selectedComponentIds)
+        public static void CopyComponents(GameObject source, ICollection<EntityId> selectedComponentIds)
         {
             CopiedComponents.Clear();
             _sourceName = source != null ? source.name : string.Empty;
@@ -46,7 +46,7 @@ namespace LoogaSoft.Inspector.Editor
             for (int i = 0; i < components.Length; i++)
             {
                 Component component = components[i];
-                if (selectedComponentIds != null && selectedComponentIds.Count > 0 && (component == null || !selectedComponentIds.Contains(component.GetInstanceID())))
+                if (selectedComponentIds != null && selectedComponentIds.Count > 0 && (component == null || !selectedComponentIds.Contains(component.GetEntityId())))
                     continue;
 
                 CopyComponentIntoClipboard(component, source.name, false);

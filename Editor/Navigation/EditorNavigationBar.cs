@@ -388,7 +388,7 @@ namespace LoogaSoft.Navigation.Editor
             int maximumCount)
         {
             List<int> indices = new(maximumCount);
-            HashSet<int> objectIds = new();
+            HashSet<EntityId> objectIds = new();
             int cursor = InspectorSelectionHistory.Cursor;
             if (cursor >= 0 && cursor < entries.Count)
             {
@@ -396,14 +396,14 @@ namespace LoogaSoft.Navigation.Editor
                 if (current != null)
                 {
                     indices.Add(cursor);
-                    objectIds.Add(current.GetInstanceID());
+                    objectIds.Add(current.GetEntityId());
                 }
             }
 
             for (int i = entries.Count - 1; i >= 0 && indices.Count < maximumCount; i--)
             {
                 Object target = entries[i].PrimaryObject;
-                if (target != null && objectIds.Add(target.GetInstanceID()))
+                if (target != null && objectIds.Add(target.GetEntityId()))
                     indices.Add(i);
             }
 

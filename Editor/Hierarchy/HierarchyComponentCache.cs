@@ -100,7 +100,7 @@ namespace LoogaSoft.Hierarchy.Editor
     [InitializeOnLoad]
     internal static class HierarchyComponentCache
     {
-        private static readonly Dictionary<int, HierarchyComponentSummary> Cache = new();
+        private static readonly Dictionary<EntityId, HierarchyComponentSummary> Cache = new();
         private static readonly List<Component> Components = new();
         private static readonly List<HierarchyComponentEntry> ComponentEntries = new();
         private static readonly Texture GenericScriptIcon = EditorGUIUtility.IconContent("cs Script Icon").image;
@@ -116,7 +116,7 @@ namespace LoogaSoft.Hierarchy.Editor
 
         internal static HierarchyComponentSummary Get(GameObject gameObject)
         {
-            int instanceId = gameObject.GetInstanceID();
+            EntityId instanceId = gameObject.GetEntityId();
             if (Cache.TryGetValue(instanceId, out HierarchyComponentSummary summary))
             {
                 return summary;

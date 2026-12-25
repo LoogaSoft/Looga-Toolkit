@@ -76,7 +76,7 @@ namespace LoogaSoft.Inspector.Editor
                 return LoogaPropertyDrawerUi.CreateMessage("Animator Controller not found.", HelpBoxMessageType.Warning);
 
             List<string> names = LoogaDrawerOptionCache.GetOrCreate(
-                $"animator.layers:{controller.GetInstanceID()}",
+                $"animator.layers:{controller.GetEntityId()}",
                 () =>
                 {
                     List<string> values = LoogaInspectorQueryUtility.GetAnimatorLayerNames(controller.layers);

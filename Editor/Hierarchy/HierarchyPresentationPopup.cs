@@ -27,7 +27,7 @@ namespace LoogaSoft.Hierarchy.Editor
             new(0.82f, 0.34f, 0.67f, 1f)
         };
 
-        private readonly int[] _targetIds = Array.Empty<int>();
+        private readonly EntityId[] _targetIds = Array.Empty<EntityId>();
         private readonly string[] _folderGuids = Array.Empty<string>();
         private static GUIStyle _selectionStyle;
 
@@ -37,10 +37,10 @@ namespace LoogaSoft.Hierarchy.Editor
 
         private HierarchyPresentationPopup(GameObject[] targets)
         {
-            _targetIds = new int[targets.Length];
+            _targetIds = new EntityId[targets.Length];
             for (int index = 0; index < targets.Length; index++)
             {
-                _targetIds[index] = targets[index].GetInstanceID();
+                _targetIds[index] = targets[index].GetEntityId();
             }
 
             ReadCurrentPresentation(targets[0]);
@@ -608,7 +608,7 @@ namespace LoogaSoft.Hierarchy.Editor
             for (int index = 0; index < _targetIds.Length; index++)
             {
 #pragma warning disable CS0618
-                GameObject target = EditorUtility.InstanceIDToObject(_targetIds[index]) as GameObject;
+                GameObject target = EditorUtility.EntityIdToObject(_targetIds[index]) as GameObject;
 #pragma warning restore CS0618
                 if (target != null)
                 {
@@ -652,7 +652,7 @@ namespace LoogaSoft.Hierarchy.Editor
         private const float Width = 280f;
         private const float Height = 88f;
 
-        private int[] _targetIds = Array.Empty<int>();
+        private EntityId[] _targetIds = Array.Empty<EntityId>();
         private Color _color = HierarchyPresentationStore.DefaultLabelColor;
 
         internal static void Open(GameObject[] targets)
@@ -664,11 +664,11 @@ namespace LoogaSoft.Hierarchy.Editor
 
             HierarchyColorWindow window = CreateInstance<HierarchyColorWindow>();
             window.titleContent = new GUIContent("Object Color");
-            window._targetIds = new int[targets.Length];
+            window._targetIds = new EntityId[targets.Length];
 
             for (int index = 0; index < targets.Length; index++)
             {
-                window._targetIds[index] = targets[index].GetInstanceID();
+                window._targetIds[index] = targets[index].GetEntityId();
             }
 
             if (HierarchyPresentationStore.instance.TryGet(targets[0], out HierarchyPresentation presentation) &&
@@ -699,7 +699,7 @@ namespace LoogaSoft.Hierarchy.Editor
             for (int index = 0; index < _targetIds.Length; index++)
             {
 #pragma warning disable CS0618
-                GameObject target = EditorUtility.InstanceIDToObject(_targetIds[index]) as GameObject;
+                GameObject target = EditorUtility.EntityIdToObject(_targetIds[index]) as GameObject;
 #pragma warning restore CS0618
                 if (target != null)
                 {

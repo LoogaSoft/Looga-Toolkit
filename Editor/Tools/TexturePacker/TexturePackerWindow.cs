@@ -645,7 +645,7 @@ namespace LoogaSoft.Tools.Editor
         // A reimport changes the image hash, so the preview follows texture edits.
         private static int GetTextureHash(Texture2D texture)
         {
-            return texture ? HashCode.Combine(texture.GetInstanceID(), texture.imageContentsHash) : 0;
+            return texture ? HashCode.Combine(texture.GetEntityId(), texture.imageContentsHash) : 0;
         }
         #endregion
 

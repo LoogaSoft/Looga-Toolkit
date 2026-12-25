@@ -116,7 +116,7 @@ namespace LoogaSoft.Inspector.Editor
 
         private static string GetStateKey(SerializedProperty property)
         {
-            return $"{property.serializedObject.targetObject.GetInstanceID()}_{property.propertyPath}";
+            return $"{property.serializedObject.targetObject.GetEntityId()}_{property.propertyPath}";
         }
 
         private static void SetEditing(string stateKey, string controlName, bool editing)
