@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a script reload fix, which is always on: script reloads do not get slower during a long editor session. It makes one slow loop of the
+  Mono runtime fast, in memory only. See `Documentation~/Script-Reload-Fix.md`.
 - Added Hot Reload (`LoogaSoft > Toolkit > Hot Reload`, off by default): saved scripts run in the open editor without a
   script reload. Changes that need a reload, for example new fields, still get one. See `Documentation~/Hot-Reload.md`.
 - Transform inspector: one arrow button for each row opens a Copy, Paste, and Reset menu. It replaces the three row
