@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Hot Reload (`LoogaSoft > Toolkit > Hot Reload`, off by default): saved scripts run in the open editor without a
+  script reload. Changes that need a reload, for example new fields, still get one. See `Documentation~/Hot-Reload.md`.
 - Transform inspector: one arrow button for each row opens a Copy, Paste, and Reset menu. It replaces the three row
   buttons, so the value fields are wider.
 - The add-window button in the dock tabs stays to the left of Unity's tab scroll arrow when the tabs do not fit.

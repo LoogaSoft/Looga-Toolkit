@@ -11,6 +11,7 @@ Looga Toolkit combines Looga Inspector, Looga Hierarchy, Looga Tags, Prefab Brow
 - **Tools** provides Curve Sketcher, assembly-definition helpers, cross-reference authoring, and shared runtime utilities.
 - **Logging** provides typed logging channels, configurable runtime filtering, a replaceable backend, and optional ZLogger and ZString adapters.
 - **Physics Placement** settles scene objects with Edit Mode physics and provides reversible collider generation and baking.
+- **Hot Reload** runs saved scripts in the open editor without a script reload.
 - **Transform Authoring** adds local and world editing, vector clipboard actions, real-world size inspection, and Scene view measurements.
 
 ## Assemblies
@@ -34,6 +35,7 @@ Toolkit exposes these feature assemblies:
 - `LoogaSoft.Logger.ZString`
 - `LoogaSoft.PhysicsPlacement.Editor`
 - `LoogaSoft.TransformAuthoring.Editor`
+- `LoogaSoft.HotReload.Editor`
 
 Looga Tags uses `LoogaSoft.Tags` namespaces and `LoogaTag*` public types. Unity migration metadata preserves existing serialized tag components and databases when upgrading from the retired tag API.
 
