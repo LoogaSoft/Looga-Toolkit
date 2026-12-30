@@ -1,8 +1,4 @@
 using System;
-using System.Diagnostics;
-using System.Globalization;
-using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading;
 using UnityEditor;
 
@@ -20,11 +16,8 @@ namespace LoogaSoft.HotReload
     /// </remarks>
     internal static unsafe class MonoListSearch
     {
-        private const string Mono = "mono-2.0-bdwgc.dll";
         private const string StateKey = "LoogaReloadFix.State";
-        private const int BlockSize = 65536;
         private const int DataOffset = 4096;
-        private const long SearchDistance = 0x40000000;
 
         // The part of the loop that calls the search. The addresses in the code are not compared (??).
         private const string LoopCode =
@@ -76,34 +69,30 @@ namespace LoogaSoft.HotReload
         internal static bool IsSupported => s_call != null;
 
         /// <summary>True when the loop uses the step now.</summary>
-        internal static bool IsFast => IsSupported && GetTarget(s_call) != s_search;
+        internal static bool IsFast => IsSupported && MonoCode.GetTarget(s_call) != s_search;
 
         /// <summary>For tests: the search function of Mono.</summary>
         internal static byte* Search => s_search;
 
         static MonoListSearch()
         {
-            if (IntPtr.Size != 8 || RuntimeInformation.ProcessArchitecture != Architecture.X64) return;
-
             // After a script reload the call can already go to the step.
             string[] state = SessionState.GetString(StateKey, "").Split(';');
             if (state.Length == 3)
             {
-                s_call = ParsePlace(state[0]);
-                s_search = ParsePlace(state[1]);
-                s_stepCode = ParsePlace(state[2]);
+                s_call = MonoCode.ParsePlace(state[0]);
+                s_search = MonoCode.ParsePlace(state[1]);
+                s_stepCode = MonoCode.ParsePlace(state[2]);
                 return;
             }
 
-            ProcessModule module = Process.GetCurrentProcess().Modules.Cast<ProcessModule>()
-                .FirstOrDefault(item => string.Equals(item.ModuleName, Mono, StringComparison.OrdinalIgnoreCase));
-            byte* loop = module != null ? FindOnly((byte*)module.BaseAddress, LoopCode) : null;
+            byte* loop = MonoCode.FindOnly(LoopCode);
             if (loop == null) return;
 
             byte* call = loop + CallOffset;
-            byte* search = GetTarget(call);
+            byte* search = MonoCode.GetTarget(call);
             // The processor changes the 4 bytes of the call in one step only when they are in one cache line.
-            if (((long)call & 63) > 60 || !Matches(search, Parse(SearchCode))) return;
+            if (((long)call & 63) > 60 || !MonoCode.Matches(search, SearchCode)) return;
 
             s_call = call;
             s_search = search;
@@ -124,49 +113,14 @@ namespace LoogaSoft.HotReload
             return SetTarget(s_call, fast ? s_stepCode : s_search);
         }
 
-        private static byte* ParsePlace(string place) => (byte*)long.Parse(place, CultureInfo.InvariantCulture);
-
-        // Finds the code in the code section of the module. Returns null when it is there not exactly one time.
-        private static byte* FindOnly(byte* module, string code)
-        {
-            short[] pattern = Parse(code);
-            byte* header = module + *(int*)(module + 0x3C);
-            // The first section of the module is the code.
-            byte* section = header + 24 + *(ushort*)(header + 20);
-            byte* start = module + *(uint*)(section + 12);
-            byte* end = start + *(uint*)(section + 8) - pattern.Length;
-            byte* found = null;
-            for (byte* place = start; place < end; place++)
-            {
-                if (*place != pattern[0] || !Matches(place, pattern)) continue;
-                if (found != null) return null;
-                found = place;
-            }
-            return found;
-        }
-
-        private static bool Matches(byte* place, short[] pattern)
-        {
-            for (int index = 0; index < pattern.Length; index++)
-            {
-                if (pattern[index] >= 0 && place[index] != pattern[index]) return false;
-            }
-            return true;
-        }
-
-        private static short[] Parse(string code)
-        {
-            return code.Split(' ').Select(part => part == "??" ? (short)-1 : Convert.ToInt16(part, 16)).ToArray();
-        }
-
         // Writes the step near the loop, because the call reaches only 2 GB. The step stays there until the editor closes.
         private static byte* AddStep(byte* call, byte* search)
         {
-            byte* block = AllocateNear(call);
+            byte* block = MonoCode.AllocateNear(call);
             if (block == null) return null;
 
             WriteStep(block, block + DataOffset, search);
-            FlushInstructionCache(GetCurrentProcess(), (IntPtr)block, (IntPtr)s_step.Length);
+            MonoCode.Flush(block, s_step.Length);
             return block;
         }
 
@@ -178,40 +132,15 @@ namespace LoogaSoft.HotReload
             *(byte**)(code + 0x57) = data;
         }
 
-        private static byte* AllocateNear(byte* address)
-        {
-            long middle = (long)address / BlockSize * BlockSize;
-            for (long distance = BlockSize; distance < SearchDistance; distance += BlockSize)
-            {
-                byte* block = Allocate((byte*)(middle - distance));
-                if (block == null) block = Allocate((byte*)(middle + distance));
-                if (block != null) return block;
-            }
-            return null;
-        }
-
-        internal static byte* Allocate(byte* address)
-        {
-            return (byte*)VirtualAlloc((IntPtr)address, (IntPtr)BlockSize, 0x3000, 0x40);
-        }
-
-        private static byte* GetTarget(byte* call) => call + sizeof(int) + *(int*)call;
-
         private static bool SetTarget(byte* call, byte* target)
         {
-            if (!VirtualProtect((IntPtr)call, (IntPtr)sizeof(int), 0x40, out uint protection)) return false;
+            if (!MonoCode.Unprotect(call, sizeof(int), out uint protection)) return false;
 
             // Another thread can run the loop now. It uses the old or the new target, and both give the same result.
             Interlocked.Exchange(ref *(int*)call, (int)(target - (call + sizeof(int))));
-            VirtualProtect((IntPtr)call, (IntPtr)sizeof(int), protection, out _);
-            FlushInstructionCache(GetCurrentProcess(), (IntPtr)call, (IntPtr)sizeof(int));
+            MonoCode.Protect(call, sizeof(int), protection);
             return true;
         }
-
-        [DllImport("kernel32")] private static extern IntPtr VirtualAlloc(IntPtr address, IntPtr size, uint type, uint protection);
-        [DllImport("kernel32")] private static extern bool VirtualProtect(IntPtr address, IntPtr size, uint protection, out uint oldProtection);
-        [DllImport("kernel32")] private static extern bool FlushInstructionCache(IntPtr process, IntPtr address, IntPtr size);
-        [DllImport("kernel32")] private static extern IntPtr GetCurrentProcess();
 #else
         internal static bool IsSupported => false;
         internal static bool IsFast => false;

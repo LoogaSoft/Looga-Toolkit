@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a part to the script reload fix: Mono frees the signature text of each compiled method (`MonoSignatureText`). Before, each script reload
+  left these texts in the memory while a program on the PC listened to the .NET events of Windows. See `Documentation~/Script-Reload-Fix.md`.
 - Fixed: the package did not compile in a project without Unity's Animation module. It now lists the module.
 - Added a pause of the automatic garbage collection from each script load until the load settles (`LoadCollectionPause`). It is always on, and
   works only while the script heap has more than 2 GB of free space. See `Documentation~/Script-Reload-Fix.md`.

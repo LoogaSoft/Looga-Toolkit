@@ -19,7 +19,7 @@ namespace LoogaSoft.HotReload.Tests
         public void MakeStep()
         {
             if (!MonoListSearch.IsSupported) Assert.Ignore("The Mono runtime of this editor is different.");
-            _step = MonoListSearch.Allocate(null);
+            _step = MonoCode.Allocate(null);
             MonoListSearch.WriteStep(_step, _step + 4096, MonoListSearch.Search);
         }
 
