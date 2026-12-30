@@ -8,6 +8,7 @@
     "name": "LoogaSoft"
   },
   "dependencies": {
+    "com.unity.modules.animation": "1.0.0",
     "com.unity.ugui": "1.0.0",
     "com.unity.render-pipelines.core": "17.3.0"
   }

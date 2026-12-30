@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: the package did not compile in a project without Unity's Animation module. It now lists the module.
 - Added a pause of the automatic garbage collection from each script load until the load settles (`LoadCollectionPause`). It is always on, and
   works only while the script heap has more than 2 GB of free space. See `Documentation~/Script-Reload-Fix.md`.
 - Added a script reload fix, which is always on: script reloads do not get slower during a long editor session. It makes one slow loop of the
