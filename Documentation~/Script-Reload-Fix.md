@@ -20,6 +20,17 @@ Thus the time grows with the square of the number of entries. In a large project
 - The results are the same as before. Only the time changes.
 - The lists still grow, so a small part of the growth stays. In a test with 150 reloads, 0.5 of 4.4 seconds were left.
 
+## Garbage Collection During A Load
+
+A script load makes many new objects that stay. The incremental garbage collection does a part of its work at many of these allocations, but it
+finds almost nothing to free. `LoadCollectionPause` pauses the automatic collection until the load settles (`LoogaActivity.LoadSettled`).
+
+- The script heap never gets smaller. Thus the pause starts only with more than 2 GB of free space in the heap, and it ends when less than 1 GB is
+  left. It also ends after 60 seconds, before the next script reload, and before play mode.
+- A direct call of `GC.Collect` works during the pause.
+- Unity does not support this mode in the editor through `GarbageCollector.GCMode`. The pause sets the same mode in the Mono runtime directly. When the
+  runtime does not have the function, the load works without the pause.
+
 ## Limits
 
 - The fix needs the 64-bit Windows editor. Before it changes the call, it compares the code of the loop and the search with the code that it knows.
