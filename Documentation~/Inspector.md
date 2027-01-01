@@ -61,7 +61,7 @@ _selectedTab = LoogaGUILayout.Tabs(_selectedTab, Tabs, "MyEditor_Tabs");
 
 LoogaGUILayout.Foldout("Audio", "MyEditor_Audio", true, () =>
 {
-    EditorGUILayout.PropertyField(_volume);
+    LoogaGUILayout.PropertyField(_volume);
 });
 
 LoogaGUILayout.BoxSmall("Runtime", () =>
@@ -77,6 +77,8 @@ float height = LoogaGUI.GetTabsHeight(Tabs, position.width);
 Rect tabRect = new(position.x, position.y, position.width, height);
 _selectedTab = LoogaGUI.Tabs(tabRect, _selectedTab, Tabs);
 ```
+
+Draw serialized fields with `LoogaGUILayout.PropertyField`, or in a property drawer with `LoogaGUI.PropertyField` and `LoogaGUI.GetPropertyHeight`. They give each list the Looga list control, also lists in settings groups and in list rows. Unity's `PropertyField` draws its own list, which does not fit into the Looga boxes. To draw all fields of an object, use `LoogaGUILayout.PropertyFields(serializedObject, "m_Script")` in place of `DrawDefaultInspector` and `DrawPropertiesExcluding`.
 
 Keep low-level classes such as `LoogaEditorTabs` and `LoogaEditorFoldouts` as implementation details unless you are editing Looga Inspector itself.
 
@@ -564,7 +566,7 @@ These draw common Unity dropdowns:
 
 Use table lists for compact data rows. Complex preview tools, filtering, or deeply nested data should still use a purpose-built editor.
 
-`LoogaListAttribute` opts an array or list into the Looga Inspector list interface. Unmarked collections use Unity's standard list interface. Right-click a list header to shuffle, reverse, sort, remove null entries, or remove duplicates. Sort commands only appear for numeric, string, and Unity object-reference lists.
+The Looga inspector and the Looga field functions draw all lists with the Looga list control. `LoogaListAttribute` is necessary only when Unity draws the field, or to set the list mode. Right-click a list header to shuffle, reverse, sort, remove null entries, or remove duplicates. Sort commands only appear for numeric, string, and Unity object-reference lists.
 
 ```csharp
 [LoogaList]

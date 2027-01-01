@@ -14,10 +14,11 @@ namespace LoogaSoft.Inspector.Editor
         /// <summary>
         /// Draws a serialized property with Looga Inspector label fitting and tooltip handling.
         /// Use this in custom inspectors instead of EditorGUILayout.PropertyField.
+        /// All lists, also nested ones, get the Looga list control, which fits into the Looga boxes.
         /// </summary>
         public static void PropertyField(SerializedProperty property, bool includeChildren = false)
         {
-            PropertyField(property, PropertyUtils.GetLabel(property), includeChildren);
+            PropertyField(property, null, includeChildren);
         }
 
         /// <summary>
@@ -28,10 +29,35 @@ namespace LoogaSoft.Inspector.Editor
             GUIContent label,
             bool includeChildren = false)
         {
-            EditorGUILayout.PropertyField(
-                property,
-                PropertyUtils.GetFittedLabel(label ?? PropertyUtils.GetLabel(property)),
-                includeChildren);
+            if (LoogaFieldStyle.Get(property).Kind == LoogaFieldKind.List)
+            {
+                LoogaPropertyFields.DrawListLayout(property, label);
+                return;
+            }
+
+            Rect position = EditorGUILayout.GetControlRect(true, LoogaPropertyFields.GetHeight(property, includeChildren));
+            LoogaPropertyFields.Draw(position, property, label, includeChildren);
+        }
+
+        /// <summary>
+        /// Draws all visible properties of an object with their children, without the named ones.
+        /// Use this in custom inspectors instead of DrawDefaultInspector and DrawPropertiesExcluding.
+        /// </summary>
+        public static void PropertyFields(SerializedObject serializedObject, params string[] excludedNames)
+        {
+            SerializedProperty property = serializedObject.GetIterator();
+            bool enterChildren = true;
+            while (property.NextVisible(enterChildren))
+            {
+                enterChildren = false;
+                if (Array.IndexOf(excludedNames, property.name) >= 0)
+                    continue;
+
+                using (new EditorGUI.DisabledScope(property.propertyPath == "m_Script"))
+                {
+                    PropertyField(property, true);
+                }
+            }
         }
 
         public static int Tabs(int selectedIndex, string[] tabNames, string controlId)

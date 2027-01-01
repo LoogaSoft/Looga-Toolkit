@@ -3,6 +3,13 @@
 ## Unreleased
 
 - Tabs that wrap to more rows have no gap between the rows.
+- All lists have one look and one control (`LoogaListControl`), which fits into the Looga boxes. Before, lists in list rows, in settings groups
+  and in custom inspectors had the Unity look. `LoogaGUILayout.PropertyField` and the new `LoogaGUI.PropertyField` with
+  `LoogaGUI.GetPropertyHeight` use it for lists at each depth. Fields with their own drawer keep it.
+- Added `LoogaGUILayout.PropertyFields`: it draws all fields of an object, in place of `DrawDefaultInspector` and `DrawPropertiesExcluding`.
+- Lists show prefab changes and the Unity right-click menu with the Looga list commands. A read-only list can open and close.
+- Fixed: Unity did not use the drawers of `LoogaList`, `TableList` and `LoogaCatalog`, because it gave these attributes to the elements and not
+  to the list.
 - Added the Script Memory Trace (`LoogaSoft > Toolkit > Trace Script Memory`, on by default): it writes the code that makes the script heap of the
   editor grow, and each script object of 1 MB or more, into `Logs/ScriptMemory`. `LoogaScriptMemoryTrace.Describe` names the code for a time
   range. See `Documentation~/Script-Memory-Trace.md`.

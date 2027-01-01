@@ -15,6 +15,23 @@ namespace LoogaSoft.Inspector.Editor
         private const string DefaultNoticeActionLabel = "Open";
         private const float NoticeIndicatorSize = 5f;
 
+        /// <summary>
+        /// Draws a serialized property with its children. All lists, also nested ones, get the Looga list control.
+        /// Use this in property drawers instead of EditorGUI.PropertyField, with <see cref="GetPropertyHeight"/>.
+        /// </summary>
+        public static void PropertyField(Rect position, SerializedProperty property, GUIContent label = null)
+        {
+            LoogaPropertyFields.Draw(position, property, label, true);
+        }
+
+        /// <summary>
+        /// Returns the height that <see cref="PropertyField"/> needs.
+        /// </summary>
+        public static float GetPropertyHeight(SerializedProperty property)
+        {
+            return LoogaPropertyFields.GetHeight(property, true);
+        }
+
         public static int Tabs(Rect position, int selectedIndex, string[] tabNames)
         {
             return LoogaEditorTabs.DrawToolbar(position, selectedIndex, tabNames);

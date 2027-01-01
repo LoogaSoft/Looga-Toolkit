@@ -40,32 +40,59 @@ namespace LoogaSoft.Inspector.Editor
             }
         }
 
-        public static void DrawDecorators(SerializedProperty property, object targetObject)
+        /// <summary>
+        /// Draws the decorators of a list, for example headers, above the list in the current layout.
+        /// </summary>
+        public static void DrawDecorators(SerializedProperty property)
         {
-            bool isList = property.isArray && property.propertyType != SerializedPropertyType.String;
-            if (!isList) 
+            float height = GetHeight(property);
+            if (height <= 0f)
                 return;
-            
-            PropertyAttribute[] attributes = PropertyUtils.GetAttributes<PropertyAttribute>(property);
-            for (int i = 0; i < attributes.Length; i++)
+
+            // The layout adds the last space.
+            Rect position = EditorGUILayout.GetControlRect(false, height - EditorGUIUtility.standardVerticalSpacing);
+            DrawDecorators(position, property);
+        }
+
+        /// <summary>
+        /// Draws the decorators of a list from the top of the given rect.
+        /// </summary>
+        public static void DrawDecorators(Rect position, SerializedProperty property)
+        {
+            foreach (DecoratorDrawer drawer in GetDrawers(property))
             {
-                PropertyAttribute attribute = attributes[i];
-                if (_drawerCache.TryGetValue(attribute.GetType(), out Type drawerType))
-                    DrawDecoratorInstance(drawerType, attribute);
+                position.height = drawer.GetHeight();
+                drawer.OnGUI(position);
+                position.y += position.height + EditorGUIUtility.standardVerticalSpacing;
             }
         }
 
-        private static void DrawDecoratorInstance(Type drawerType, PropertyAttribute attr)
+        /// <summary>
+        /// Returns the height of the decorators of a list with the space below each one.
+        /// </summary>
+        public static float GetHeight(SerializedProperty property)
         {
-            var drawerInstance = (DecoratorDrawer)Activator.CreateInstance(drawerType);
-            
-            if (_attributeField != null)
-                _attributeField.SetValue(drawerInstance, attr);
+            float height = 0f;
+            foreach (DecoratorDrawer drawer in GetDrawers(property))
+            {
+                height += drawer.GetHeight() + EditorGUIUtility.standardVerticalSpacing;
+            }
 
-            float height = drawerInstance.GetHeight();
-            Rect position = EditorGUILayout.GetControlRect(false, height);
-            
-            drawerInstance.OnGUI(position);
+            return height;
+        }
+
+        private static IEnumerable<DecoratorDrawer> GetDrawers(SerializedProperty property)
+        {
+            PropertyAttribute[] attributes = PropertyUtils.GetAttributes<PropertyAttribute>(property);
+            for (int i = 0; i < attributes.Length; i++)
+            {
+                if (!_drawerCache.TryGetValue(attributes[i].GetType(), out Type drawerType))
+                    continue;
+
+                var drawer = (DecoratorDrawer)Activator.CreateInstance(drawerType);
+                _attributeField?.SetValue(drawer, attributes[i]);
+                yield return drawer;
+            }
         }
     }
 }

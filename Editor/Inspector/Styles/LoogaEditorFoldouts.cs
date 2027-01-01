@@ -581,7 +581,7 @@ namespace LoogaSoft.Inspector.Editor
             return enabled && show;
         }
 
-        private static void RequestMouseMoveRepaint()
+        internal static void RequestMouseMoveRepaint()
         {
             EditorWindow window = EditorWindow.mouseOverWindow;
             if (window == null)

@@ -7,6 +7,7 @@ namespace LoogaSoft.Inspector.Runtime
     public sealed class LoogaCatalogAttribute : PropertyAttribute, ILoogaAttribute
     {
         public LoogaCatalogAttribute(string title)
+            : base(applyToCollection: true)
         {
             Title = title;
         }

@@ -295,11 +295,11 @@ namespace LoogaSoft.Inspector.Editor
                 if (!exposeAttribute.showScriptField && iterator.propertyPath == "m_Script")
                     continue;
 
-                float propertyHeight = EditorGUI.GetPropertyHeight(iterator, includeChildren: true);
+                float propertyHeight = LoogaGUI.GetPropertyHeight(iterator);
                 Rect propertyRect = new(position.x, y, position.width, propertyHeight);
 
                 using (new EditorGUI.DisabledScope(iterator.propertyPath == "m_Script"))
-                    EditorGUI.PropertyField(propertyRect, iterator, includeChildren: true);
+                    LoogaGUI.PropertyField(propertyRect, iterator);
 
                 y += propertyHeight + spacing;
             }
@@ -536,7 +536,7 @@ namespace LoogaSoft.Inspector.Editor
                 if (!showScriptField && iterator.propertyPath == "m_Script")
                     continue;
 
-                height += EditorGUI.GetPropertyHeight(iterator, includeChildren: true)
+                height += LoogaGUI.GetPropertyHeight(iterator)
                     + EditorGUIUtility.standardVerticalSpacing;
             }
 

@@ -10,12 +10,12 @@ namespace LoogaSoft.Inspector.Runtime
         public readonly bool allowAddRemove;
 
         public TableListAttribute(params string[] columns)
+            : this(true, columns)
         {
-            this.columns = columns;
-            allowAddRemove = true;
         }
 
         public TableListAttribute(bool allowAddRemove, params string[] columns)
+            : base(applyToCollection: true)
         {
             this.columns = columns;
             this.allowAddRemove = allowAddRemove;

@@ -26,6 +26,7 @@ namespace LoogaSoft.Inspector.Runtime
     public sealed class LoogaListAttribute : PropertyAttribute, ILoogaAttribute
     {
         public LoogaListAttribute(LoogaListMode mode = LoogaListMode.Collapsible)
+            : base(applyToCollection: true)
         {
             Mode = mode;
         }
