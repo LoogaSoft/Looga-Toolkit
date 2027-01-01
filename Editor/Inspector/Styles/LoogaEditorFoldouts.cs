@@ -35,6 +35,7 @@ namespace LoogaSoft.Inspector.Editor
         private static GUIStyle _alternateSmallLayoutBox;
         private static GUIStyle _hoverStyle;
         private static int _boxDepth;
+        private static BoxContentScope _outerBoxScope;
         private static int _containedFoldoutDepth;
 
         public static GUIStyle SmallBoxStyle
@@ -1193,14 +1194,55 @@ namespace LoogaSoft.Inspector.Editor
             return ((_boxDepth + _containedFoldoutDepth) & 1) == 1;
         }
 
+        /// <summary>
+        /// Keeps the triangles of Unity foldouts inside a box. In the Inspector, Unity draws them in the left margin of the
+        /// window, and a box has no such margin.
+        /// </summary>
+        internal readonly struct BoxContentScope : IDisposable
+        {
+            private readonly bool _hierarchyMode;
+            private readonly float _labelWidth;
+
+            private BoxContentScope(bool hierarchyMode, float labelWidth)
+            {
+                _hierarchyMode = hierarchyMode;
+                _labelWidth = labelWidth;
+            }
+
+            public static BoxContentScope Begin()
+            {
+                var scope = new BoxContentScope(EditorGUIUtility.hierarchyMode, EditorGUIUtility.labelWidth);
+                EditorGUIUtility.hierarchyMode = false;
+                // The default label width depends on the mode, so keep the value.
+                EditorGUIUtility.labelWidth = scope._labelWidth;
+                return scope;
+            }
+
+            public void Dispose()
+            {
+                EditorGUIUtility.hierarchyMode = _hierarchyMode;
+                EditorGUIUtility.labelWidth = _labelWidth;
+            }
+        }
+
         private static void PushBoxDepth()
         {
+            if (_boxDepth == 0)
+            {
+                _outerBoxScope = BoxContentScope.Begin();
+            }
             _boxDepth++;
         }
 
         private static void PopBoxDepth()
         {
-            _boxDepth = Mathf.Max(0, _boxDepth - 1);
+            if (_boxDepth == 0) return;
+
+            _boxDepth--;
+            if (_boxDepth == 0)
+            {
+                _outerBoxScope.Dispose();
+            }
         }
 
         private static GUIStyle CreateFlatBoxStyle(RectOffset padding, bool includeAccentRail, bool alternate)

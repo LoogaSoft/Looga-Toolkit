@@ -372,7 +372,10 @@ namespace LoogaSoft.Inspector.Editor
 
                 EditorGUILayout.BeginVertical(LoogaEditorFoldouts.SmallBoxStyle);
 
-                DrawTabLevel(tabChunk, properties, scopeType, $"{basePath}_TabGroup{tabGroupIndex}", 0);
+                using (LoogaEditorFoldouts.BoxContentScope.Begin())
+                {
+                    DrawTabLevel(tabChunk, properties, scopeType, $"{basePath}_TabGroup{tabGroupIndex}", 0);
+                }
 
                 EditorGUILayout.EndVertical();
                 EditorGUILayout.Space();

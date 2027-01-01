@@ -193,6 +193,7 @@ namespace LoogaSoft.Inspector.Editor
                 return;
             }
 
+            using LoogaEditorFoldouts.BoxContentScope scope = LoogaEditorFoldouts.BoxContentScope.Begin();
             foreach (SerializedProperty child in InlineRowEditorUtility.GetVisibleChildren(property))
             {
                 contentRect.height = GetHeight(child, true);

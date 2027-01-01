@@ -6,6 +6,7 @@
 - All lists have one look and one control (`LoogaListControl`), which fits into the Looga boxes. Before, lists in list rows, in settings groups
   and in custom inspectors had the Unity look. `LoogaGUILayout.PropertyField` and the new `LoogaGUI.PropertyField` with
   `LoogaGUI.GetPropertyHeight` use it for lists at each depth. Fields with their own drawer keep it.
+- Fixed: in the Looga boxes and lists, the triangle of a settings group was on the edge of the box. It is now inside, before the name.
 - Added `LoogaGUILayout.PropertyFields`: it draws all fields of an object, in place of `DrawDefaultInspector` and `DrawPropertiesExcluding`.
 - Lists show prefab changes and the Unity right-click menu with the Looga list commands. A read-only list can open and close.
 - Fixed: Unity did not use the drawers of `LoogaList`, `TableList` and `LoogaCatalog`, because it gave these attributes to the elements and not

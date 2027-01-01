@@ -376,10 +376,11 @@ namespace LoogaSoft.Inspector.Editor
             DrawDragHandle(handleRect);
 
             // In a narrow row, for example of a list in a list, the value keeps at least half of the width.
-            float previousLabelWidth = EditorGUIUtility.labelWidth;
-            EditorGUIUtility.labelWidth = Mathf.Min(previousLabelWidth, elementRect.width * 0.5f);
-            LoogaPropertyFields.Draw(elementRect, property.GetArrayElementAtIndex(index), null, true);
-            EditorGUIUtility.labelWidth = previousLabelWidth;
+            using (LoogaEditorFoldouts.BoxContentScope.Begin())
+            {
+                EditorGUIUtility.labelWidth = Mathf.Min(EditorGUIUtility.labelWidth, elementRect.width * 0.5f);
+                LoogaPropertyFields.Draw(elementRect, property.GetArrayElementAtIndex(index), null, true);
+            }
 
             if (!GUI.Button(deleteRect, RemoveContent, EditorStyles.miniButton))
                 return true;
