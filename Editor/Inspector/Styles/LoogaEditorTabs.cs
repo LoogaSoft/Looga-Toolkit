@@ -8,7 +8,6 @@ namespace LoogaSoft.Inspector.Editor
     {
         public const float SegmentedButtonHeight = 22f;
 
-        private const float TabRowGap = 2f;
         private const float TabGap = 0f;
         private const float TabTextPadding = 24f;
         private static readonly Dictionary<string, float> ToolbarWidthCache = new();
@@ -116,7 +115,7 @@ namespace LoogaSoft.Inspector.Editor
             {
                 Rect rowRect = PixelSnap(new Rect(
                     fullRect.x,
-                    fullRect.y + rowIndex * (SegmentedButtonHeight + TabRowGap),
+                    fullRect.y + rowIndex * SegmentedButtonHeight,
                     fullRect.width,
                     SegmentedButtonHeight));
                 List<int> row = rows[rowIndex];
@@ -199,10 +198,7 @@ namespace LoogaSoft.Inspector.Editor
 
         private static float GetRowsHeight(int rowCount)
         {
-            if (rowCount <= 0)
-                return 0f;
-
-            return rowCount * SegmentedButtonHeight + (rowCount - 1) * TabRowGap;
+            return rowCount * SegmentedButtonHeight;
         }
 
         private static void EnsureStyles()

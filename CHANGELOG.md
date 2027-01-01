@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tabs that wrap to more rows have no gap between the rows.
 - Added the Script Memory Trace (`LoogaSoft > Toolkit > Trace Script Memory`, on by default): it writes the code that makes the script heap of the
   editor grow, and each script object of 1 MB or more, into `Logs/ScriptMemory`. `LoogaScriptMemoryTrace.Describe` names the code for a time
   range. See `Documentation~/Script-Memory-Trace.md`.
