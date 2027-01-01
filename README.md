@@ -12,6 +12,7 @@ Looga Toolkit combines Looga Inspector, Looga Hierarchy, Looga Tags, Prefab Brow
 - **Logging** provides typed logging channels, configurable runtime filtering, a replaceable backend, and optional ZLogger and ZString adapters.
 - **Physics Placement** settles scene objects with Edit Mode physics and provides reversible collider generation and baking.
 - **Hot Reload** runs saved scripts in the open editor without a script reload.
+- **Script Memory Trace** names the code that makes the script heap of the editor grow.
 - **Script Reload Fix** stops the growth of the script reload time in a long editor session.
 - **Transform Authoring** adds local and world editing, vector clipboard actions, real-world size inspection, and Scene view measurements.
 
@@ -52,6 +53,7 @@ ZLinq support is optional. Enable it from `LoogaSoft > Package Support` to route
 - [Logging reference](Documentation~/Logging.md)
 - [Physics Placement reference](Documentation~/Physics-Placement.md)
 - [Hot Reload reference](Documentation~/Hot-Reload.md)
+- [Script Memory Trace reference](Documentation~/Script-Memory-Trace.md)
 - [Script reload fix](Documentation~/Script-Reload-Fix.md)
 - [Transform Authoring reference](Documentation~/Transform-Authoring.md)
 - [Migration guide](Documentation~/Migration.md)

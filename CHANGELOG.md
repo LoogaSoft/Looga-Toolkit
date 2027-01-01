@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added the Script Memory Trace (`LoogaSoft > Toolkit > Trace Script Memory`, on by default): it writes the code that makes the script heap of the
+  editor grow, and each script object of 1 MB or more, into `Logs/ScriptMemory`. `LoogaScriptMemoryTrace.Describe` names the code for a time
+  range. See `Documentation~/Script-Memory-Trace.md`.
 - Added a part to the script reload fix: Mono frees the signature text of each compiled method (`MonoSignatureText`). Before, each script reload
   left these texts in the memory while a program on the PC listened to the .NET events of Windows. See `Documentation~/Script-Reload-Fix.md`.
 - Fixed: the package did not compile in a project without Unity's Animation module. It now lists the module.

@@ -1,0 +1,16 @@
+{
+    "name": "LoogaSoft.ScriptMemory.Editor",
+    "rootNamespace": "LoogaSoft.ScriptMemory",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
